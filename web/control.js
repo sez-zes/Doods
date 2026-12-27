@@ -37,6 +37,7 @@ $('copy').onclick = (e) => copy(e.target, link());
 function draw(s) {
   state = s;
   const { bot } = s, ready = bot.status === 'ready';
+  $('in-app').hidden = !s.app;
   $('bot-off').hidden = ready; $('bot-on').hidden = !ready;
   $('bot-name').textContent = bot.name ?? '';
   if (bot.invite) $('invite').href = bot.invite;

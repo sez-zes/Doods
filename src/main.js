@@ -13,6 +13,7 @@ import { AvatarStore } from './avatars.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.DOODS_DATA ?? path.join(ROOT, 'data');
+const APP = Boolean(process.env.DOODS_APP); // started by the Windows app in desktop/
 const PORT = Number(process.env.DOODS_PORT ?? 4747);
 const AVATARS = ['raccoon', 'moth', 'noodles', 'frog', 'hoodie', 'curls', 'beanie', 'cat', 'kiwi', 'monkey'];
 
@@ -77,7 +78,7 @@ const demo = new DemoSource(engine, (event, x) => (event === 'person' ? onPerson
 
 // ---- what the pages see. The token is never sent to them. ----
 const state = () => ({
-  type: 'state', version,
+  type: 'state', version, app: APP,
   bot: { status: discord.status, error: discord.error, name: discord.botName, invite: discord.inviteUrl, hasToken: Boolean(settings.data.token) },
   servers: discord.channels(), joined: discord.joined, connected: discord.connected,
   demo: { on: demo.on, speakers: demo.speakers }, leakFilter: engine.leakFilter,
@@ -168,15 +169,18 @@ setInterval(() => {
 }, 15_000);
 
 const address = `http://localhost:${PORT}`;
-const open = () => { if (process.platform === 'win32' && !process.env.DOODS_NO_BROWSER) exec(`start "" "${address}"`); };
+const open = () => { if (process.platform === 'win32' && !APP && !process.env.DOODS_NO_BROWSER) exec(`start "" "${address}"`); };
 server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE' && APP) process.exit(3); // the app explains it in a window
   if (e.code === 'EADDRINUSE') { console.log(`Doods is already running. Open ${address}`); open(); process.exit(0); }
   throw e;
 });
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  Doods is running.\n\n  Control page:  ${address}\n  OBS link:      ${address}/overlay\n\n  Keep this window open while you stream. Close it to stop.\n`);
+  console.log(APP ? 'ready' : `\n  Doods is running.\n\n  Control page:  ${address}\n  OBS link:      ${address}/overlay\n\n  Keep this window open while you stream. Close it to stop.\n`);
   engine.start(); open();
   if (settings.data.token) discord.login(settings.data.token).catch(() => {});
 });
 process.on('unhandledRejection', (e) => log('unexpected', e?.stack ?? e));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { discord.logout().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 1500); });
+const stop = () => { discord.logout().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 1500); };
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, stop);
+if (APP) process.stdin.on('close', stop).resume(); // the app holds this open for as long as it runs
