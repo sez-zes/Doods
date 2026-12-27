@@ -12,14 +12,14 @@ const mix = (a, b, k) => '#' + hex(a).map((v, i) => round(v + (hex(b)[i] - v) * 
 const slots = {
   face: { name: 'Face', colour: 'skin', options: { round: 'Round', square: 'Square', pointy: 'Pointy', chubby: 'Chubby' } },
   ears: { name: 'Ears', colour: 'skin', options: { person: 'Person', pointy: 'Elf', cat: 'Cat', bear: 'Bear', bunny: 'Bunny', none: 'None' } },
-  eyes: { name: 'Eyes', colour: 'eyes', options: { big: 'Shiny', wide: 'Wide', sleepy: 'Sleepy', fierce: 'Fierce', dot: 'Dots' } },
-  eyewear: { name: 'Eyewear', colour: 'eyewear', options: { none: 'None', round: 'Round glasses', shades: 'Shades', hearts: 'Hearts', goggles: 'Goggles', patch: 'Eye patch' } },
+  eyes: { name: 'Eyes', colour: 'eyes', options: { big: 'Shiny', wide: 'Wide', almond: 'Almond', thin: 'Thin', happy: 'Happy', sleepy: 'Sleepy', fierce: 'Fierce', dot: 'Dots' } },
+  eyewear: { name: 'Eyewear', colour: 'eyewear', options: { none: 'None', slim: 'Slim glasses', square: 'Square glasses', round: 'Round glasses', shades: 'Shades', hearts: 'Hearts', goggles: 'Goggles', patch: 'Eye patch' } },
   nose: { name: 'Nose', options: { button: 'Button', snout: 'Snout', clown: 'Clown', none: 'None' } },
-  lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
-  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
+  lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', soft: 'Soft smile', smirk: 'Smirk', teeth: 'Toothy smile', cheer: 'Happy smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
+  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
   beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', lightstache: 'Light moustache', lightbeard: 'Light beard', moustache: 'Pointy moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
   hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns' } },
-  extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
+  extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', grills: 'Grills', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
 };
 const swatches = {
   skin: ['#ffe0c7', '#f3c4a0', '#e0a070', '#b97a4e', '#8a5534', '#5c3823', '#7cc55b', '#6fb7e8', '#b08be0', '#f28fb0', '#a9a4b8', '#f2994a'],
@@ -32,8 +32,8 @@ const swatches = {
 const own = { // [main, second, third] for things that come in their own colours
   hat: { cap: ['#d8202c', '#ffd84d', '#ffffff'], beanie: ['#2f8f86', '#ffc83d', '#ffffff'], straw: ['#f3cf6e', '#d8202c', '#ffffff'], wizard: ['#5b45b0', '#ffd84d', '#ffffff'],
     crown: ['#ffc52e', '#d8202c', '#2f7fe0'], headphones: ['#e0364a', '#5ff0d8', '#ffffff'], retro: ['#ff7a1a', '#ffffff', '#ffffff'], horns: ['#d8202c', '#5a1622', '#ffffff'] },
-  eyewear: { round: ['#26222e', '#ffffff', '#ffffff'], shades: ['#26222e', '#ffffff', '#ffffff'], hearts: ['#ff5c8a', '#ffffff', '#e0205c'], goggles: ['#26222e', '#ff9f43', '#ffffff'], patch: ['#26222e', '#ffffff', '#ffffff'] },
-  extras: { earrings: '#ffc52e', piercing: '#e4e8ee', nosering: '#e4e8ee', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
+  eyewear: { slim: ['#26222e', '#ffffff', '#ffffff'], square: ['#26222e', '#ffffff', '#ffffff'], round: ['#26222e', '#ffffff', '#ffffff'], shades: ['#26222e', '#ffffff', '#ffffff'], hearts: ['#ff5c8a', '#ffffff', '#e0205c'], goggles: ['#26222e', '#ff9f43', '#ffffff'], patch: ['#26222e', '#ffffff', '#ffffff'] },
+  extras: { earrings: '#ffc52e', piercing: '#e4e8ee', nosering: '#e4e8ee', grills: '#ffc02e', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
 };
 const plain = { skin: '#f3c4a0', hair: '#4a2a1c', eyes: '#16121f', lips: '#d6365a' };
 /** The colour a slot shows now: the picked one, or the one the option comes with. */
@@ -67,12 +67,18 @@ function random(style) {
 const JAW = { rest: 0, mm: 0, ee: 1, eh: 1, ah: 2, oh: 2 }, DROP = [0, 7, 24];
 const EAR_RINGS = { cat: [-24, -196], bear: [-26, -186], bunny: [-86, -300] }; // how far a piercing moves from a person's ear
 /** How far the lower lip moves for each mouth, so something held in the mouth goes with it. */
-const LIP = { smile: 0, grin: 34, full: 14, fangs: 0, buck: 0 }, HOLD = { mm: 9, ee: 36, eh: 26, ah: 66, oh: 34 };
+const LIP = { smile: 0, soft: 2, smirk: -8, teeth: 30, cheer: 54, grin: 34, full: 14, fangs: 0, buck: 0 }, HOLD = { mm: 9, ee: 36, eh: 26, ah: 66, oh: 34 };
+const RESTING = ['soft', 'smirk', 'teeth', 'cheer']; // smiles that talk with the plain smile's mouths
+const TOOTHY = ['teeth', 'cheer', 'grin', 'fangs', 'buck']; // these show teeth without talking
+const mouthOf = (r, m) => `${m !== 'rest' && RESTING.includes(r.lips) ? 'smile' : r.lips}-${m}`;
+/** Grills need teeth to sit on, so putting them on a closed mouth opens it into a toothy smile. */
+const withGrills = (r) => (TOOTHY.includes(r.lips) ? r : { ...r, lips: 'teeth' });
 const GROWN = ['stubble', 'lightstache', 'lightbeard']; // short hair that is drawn onto the face itself
 const BANDS = ['headphones', 'retro']; // these sit around the ears and don't bob like a hat
 const TOP_EARS = ['cat', 'bear', 'bunny'];
 const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436 }; // hair above this is inside the hat
 function layers(r) {
+  const jaw = (m) => (m === 'rest' && r.lips === 'cheer' ? 1 : JAW[m]), grills = r.extras.includes('grills') ? own.extras.grills : undefined;
   const c = (key) => colourOf(r, key), skin = c('skin'), hair = c('hair'), line = HAT_LINE[r.hat];
   const dark = mix(skin, '#4a1a10', 0.45), tie = '#f0476a', out = [];
   // Curls are wider than a hat, so under one only the curls at the sides are drawn.
@@ -82,15 +88,17 @@ function layers(r) {
   const worn = (slot) => { const o = own[slot][r[slot]] ?? []; return [c(slot), o[1], o[2]]; };
   add(`hairback-${style}`, [hair, tie], { group: 'hairback', cut });
   if (!TOP_EARS.includes(r.ears)) ears();
-  out.push({ colours: [skin], mouths: (m) => `face-${r.face}-${JAW[m]}`, face: true });
+  out.push({ colours: [skin], mouths: (m) => `face-${r.face}-${jaw(m)}`, face: true });
   out.push({ shadow: true });
   add(`hairside-${r.hair}`, [hair, skin], { cut });
   for (const x of ['plaster', 'freckles', 'blush', 'scar']) if (r.extras.includes(x)) add(`extra-${x}`, [own.extras[x] ?? dark]);
   add(`nose-${r.nose}`, [r.nose === 'snout' ? mix(skin, '#ffffff', 0.55) : r.nose === 'clown' ? '#e8243c' : mix(skin, '#ff6a5a', 0.14)]);
   if (r.extras.includes('nosering')) add('extra-nosering', [own.extras.nosering], { inner: true });
-  if (GROWN.includes(r.beard)) out.push({ colours: [hair], mouths: (m) => `${r.beard}-${r.face}-${JAW[m]}`, inner: true });
+  if (GROWN.includes(r.beard)) out.push({ colours: [hair], mouths: (m) => `${r.beard}-${r.face}-${jaw(m)}`, inner: true });
   else add(`beard-${r.beard}`, [hair], { drop: r.beard !== 'moustache', shade: r.beard === 'moustache' });
-  out.push({ colours: [skin, c('lips'), '#ef5f6b'], mouths: (m) => `lips-${r.lips}-${m}`, inner: true });
+  // The doodle draws its teeth in the colour of the grills; the 3D look lays metal teeth on top.
+  out.push({ colours: [skin, c('lips'), '#ef5f6b', ...(r.style === 'doodle' && grills ? [grills] : [])], mouths: (m) => `lips-${mouthOf(r, m)}`, inner: true });
+  if (grills && r.style === '3d') out.push({ colours: [grills], mouths: (m) => `grill-${mouthOf(r, m)}`, inner: true });
   if (r.extras.includes('cigarette')) add('extra-cigarette', ['#e08a3c', '#ffc52e', '#ff5a1f'], { hold: true });
   add(`eyes-${r.eyes}`, [c('eyes')], { eye: 'open', inner: true });
   add('eyes-shut', [c('eyes')], { eye: 'shut', inner: true });
@@ -244,5 +252,5 @@ function entry(recipe, { motion = 'bounce', still = false } = {}) {
     },
   };
 }
-Object.assign(Doods, { grownKinds: GROWN, slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, mix });
+Object.assign(Doods, { grownKinds: GROWN, slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, withGrills, mix });
 })();

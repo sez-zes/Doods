@@ -167,9 +167,22 @@ def lids(kind):
             prism([(px, EZ+min(pz, top+tilt*(px-x))) for px, pz in ps], y-.07, y, INK)
             line([(x-.26, y-.06, EZ+top-tilt*.26), (x+.26, y-.06, EZ+top+tilt*.26)], .036, INK)
             ball((x+.03, y-.08, EZ-.02), (.03, .012, .032), WHITE, 3, 0, r, True)
+        if kind in ('thin', 'almond'): # pointed at both ends, the outer corner a little higher
+            up, low, iris, lash = (.088, .062, .118, .026) if kind == 'thin' else (.155, .125, .132, .027)
+            rise = lambda u: .03*u/.24
+            lens = lambda u, h: h*max(0, 1-(abs(u)/.24)**2.2) + rise(u)
+            U = [.24*i/12 for i in range(-12, 13)]
+            prism([(x+s*u, EZ+lens(u, up)) for u in U] + [(x+s*u, EZ+lens(u, -low)) for u in U[::-1][1:-1]], y-.03, y+.04, WHITE)
+            for rad, d, m in ((iris, .055, AS), (iris*.5, .07, INK)):
+                ps = [(rad*cos(a), rad*sin(a)) for a in [2*pi*i/36 for i in range(36)]]
+                prism([(x+s*(u-.01), EZ+max(lens(u, -low), min(lens(u, up), v+.01))) for u, v in ps], y-d, y, m)
+            line([(x+s*u, y-.06, EZ+lens(u, up)) for u in U] + [(x+s*.252, y-.05, EZ+.036)], lash, INK)
+            line([(x+s*u, y-.045, EZ+lens(u, -low)) for u in U[3:-1]], .012, INK)
+            k = .8 if kind == 'thin' else 1; ball((x+.035, y-.08, EZ+(.03 if kind == 'thin' else .055)), (.028*k, .012, .032*k), WHITE, 3, 0, r, True)
+        if kind == 'happy': line([(x+.19*cos(a), y-.03, EZ-.07+.19*sin(a)) for a in [pi*i/14 for i in range(15)]], .045, AS)
         if kind == 'dot': ball((x, y, EZ), (.10, .05, .12), AS, 4, 0, r, True); ball((x+.03, y-.05, EZ+.045), (.03, .012, .036), WHITE, 3, 0, r, True)
         if kind == 'shut': line([(x+.18*cos(a), y-.02, EZ-.09+.14*sin(a)) for a in [pi*i/10 for i in range(11)]], .042, INK)
-for k in ('big', 'wide', 'sleepy', 'fierce', 'dot', 'shut'): L['eyes-'+k] = ((lambda k=k: lids(k)), False)
+for k in ('big', 'wide', 'sleepy', 'fierce', 'dot', 'thin', 'almond', 'happy', 'shut'): L['eyes-'+k] = ((lambda k=k: lids(k)), False)
 def brows(tilt):
     for s in (-1, 1): box(.19, .035, .045, A, place((s*EX, -.98, .55), (0, s*tilt, s*.3)), .7)
 part('brow-soft')(lambda: brows(.10)); part('brow-fierce')(lambda: brows(-.36))
@@ -181,8 +194,11 @@ def outline(w, up, down, k, n=12):
     return [(w*sin(t), k*sin(t)**2 + up*cos(t)) for t in a] + [(w*sin(t), k*sin(t)**2 - down*cos(t)) for t in a[::-1][1:-1]]
 OPEN = {'ee': (.42, .09, .20, .12), 'eh': (.28, .09, .16, .05), 'ah': (.38, .13, .40, .07), 'oh': (.19, .16, .24, 0)}
 def my(x, z=0): return -1.04 + .34*x*x
-def mouth(kind, shape):
+def mouth(kind, shape, grill=False):
+    TOOTH = GRILL if grill else WHITE
+    wide = {'cheer': (.40, .03, .32, .13), 'teeth': (.39, .02, .17, .15)}.get(kind)
     if kind == 'grin' and shape == 'rest': w, up, down, k = .46, .05, .20, .16
+    elif wide: w, up, down, k = wide
     elif shape in OPEN: w, up, down, k = OPEN[shape]
     else:
         flat = shape == 'mm'; w = .20 if flat else .27
@@ -197,18 +213,32 @@ def mouth(kind, shape):
                 for i in range(n-1): F += [(i*4+j, i*4+j+1, i*4+j+5, i*4+j+4) for j in range(3)]
                 mesh('lip', V, F, BS, None, True)
             puff(up_, 1); puff(lo, -1); line([(x, my(x)-.03*(1-abs(x)/.33), ZC+z) for x, z in mid], .014, INK); return
+        def dimple(x, z, s): # a small crease across the corner of the mouth
+            line([(x+s*(.66*t+.75*(.02-.02*(t/.05)**2))*1.0-s*1.32*t, my(x), z+.75*t+.66*(.02-.02*(t/.05)**2)) for t in [.0125*i for i in range(-4, 5)]], .019, INK)
+        if kind == 'soft':
+            pts = [(x, my(x), ZC-.05+.15*(x/.34)**2) for x in [.34*i/9 for i in range(-9, 10)]]; line(pts, .028, INK); dimple(.335, ZC+.095, 1); dimple(-.335, ZC+.095, -1); return
+        if kind == 'smirk':
+            pts = [(-.22+.56*t, my(-.22+.56*t), ZC-.045+.02*(1-t)**2+.19*t**2.3) for t in [i/16 for i in range(17)]]; line(pts, .032, INK); dimple(.335, ZC+.14, 1); return
         pts = [(x, my(x), ZC + (0 if flat else .17*(x/w)**2-.04)) for x in [w*i/7 for i in range(-7, 8)]]
         line(pts, .034, INK)
         if kind == 'fangs':
-            for s in (-1, 1): spike((s*.13, my(.13)-.02, ZC-.02), (s*.13, my(.13)-.03, ZC-.15), .045, .03, WHITE)
+            for s in (-1, 1): spike((s*.13, my(.13)-.02, ZC-.02), (s*.13, my(.13)-.03, ZC-.15), .045, .03, TOOTH)
         if kind == 'buck':
-            for s in (-1, 1): box(.06, .03, .07, WHITE, place((s*.064, my(0)-.02, ZC-.10)), .3)
+            for s in (-1, 1): box(.06, .03, .07, TOOTH, place((s*.064, my(0)-.02, ZC-.10)), .3)
         return
     P = outline(w, up, down, k); cut = prism([(x, ZC+z) for x, z in P], -1.5, -.4, WHITE)
-    zm = ZC + sum(z for _, z in P)/len(P); mesh('gum', [(x*.99, my(x)+.06, ZC+z) for x, z in P] + [(0, my(0)+.06, zm)], [(i, (i+1) % len(P), len(P)) for i in range(len(P))], GUM)
-    def tooth(x, z, hw, hh): t = box(hw, .025, hh, WHITE, None, .2); t.data.transform(place((x, my(x)+.035, z), (0, 0, math.atan2(x*.8, 1)))); boolean(t, cut, 'INTERSECT')
+    zm = ZC + sum(z for _, z in P)/len(P); mesh('gum', [(x*.99, my(x)+.06, ZC+z) for x, z in P] + [(0, my(0)+.06, zm)], [tuple(range(len(P)))] if wide else [(i, (i+1) % len(P), len(P)) for i in range(len(P))], GUM)
+    def tooth(x, z, hw, hh): t = box(hw, .025, hh, TOOTH, None, .2); t.data.transform(place((x, my(x)+.035, z), (0, 0, math.atan2(x*.8, 1)))); boolean(t, cut, 'INTERSECT')
     top = lambda x: ZC + k*(x/w)**2 + up*sqrt(max(0, 1-(x/w)**2))
-    if kind == 'grin':
+    if wide:
+        if grill:
+            for i in range(-4, 5): x = i*.105; tooth(x, ZC+k*(x/w)**2+(-.03 if kind == 'cheer' else .01), .0505, .085); (kind == 'teeth') and tooth(x, ZC+k*(x/w)**2-.145, .0505, .068)
+        else: # one smooth band of teeth
+            xs = [w*i/10 for i in range(-10, 11)]; low = -.115 if kind == 'cheer' else -.4; V = [(x, my(x)+d, ZC+k*(x/w)**2+z) for d in (.012, .055) for x in xs for z in (.2, low)]; m = 42
+            F = [f for i in range(20) for f in ((2*i, 2*i+1, 2*i+3, 2*i+2), (m+2*i, m+2*i+2, m+2*i+3, m+2*i+1), (2*i, 2*i+2, m+2*i+2, m+2*i), (2*i+1, m+2*i+1, m+2*i+3, 2*i+3))] + [(0, m, m+1, 1), (40, 41, m+41, m+40)]
+            boolean(mesh('teeth', V, F, WHITE), cut, 'INTERSECT')
+        if kind == 'cheer': t = ball((0, -.97, ZC-.24), (.27, .055, .15), C, 3, .01); boolean(t, cut, 'INTERSECT')
+    elif kind == 'grin':
         rows = {'rest': ((-.075, .3), (-.08, -.3)), 'ee': ((-.01, .3), (-.11, -.3)), 'eh': ((.0, .3),), 'ah': ((.02, .3), (-.32, -.2)), 'oh': ()}[shape]
         for edge, h in rows:
             for i in range(-4, 5): x = i*.125; tooth(x, ZC+edge+h/2+k*(x/w)**2, .0605, abs(h)/2)
@@ -219,8 +249,8 @@ def mouth(kind, shape):
             for i in range(-3, 4): x = i*.125; tooth(x, ZC+up*.35+.15+k*(x/w)**2, .0605, .15)
     if kind == 'fangs':
         fx = {'oh': .09, 'eh': .15}.get(shape, .20)
-        for s in (-1, 1): spike((s*fx, -1.0, top(fx)+.0), (s*fx, -1.06, top(fx)-.17), .05, .04, WHITE)
-    if shape in ('eh', 'ah', 'oh') : 
+        for s in (-1, 1): spike((s*fx, -1.0, top(fx)+.0), (s*fx, -1.06, top(fx)-.17), .05, .04, TOOTH)
+    if shape in ('eh', 'ah', 'oh'): 
         h = {'eh': .09, 'ah': .20, 'oh': .10}[shape]; t = ball((0, -.97, ZC-down+h*.35), (w*.74, .055, h), C, 3, .01); boolean(t, cut, 'INTERSECT')
     bpy.data.objects.remove(cut)
     if kind == 'full':
@@ -231,6 +261,16 @@ def mouth(kind, shape):
     else: tube([(x, my(x), ZC+z) for x, z in P], .03, A2, 8, True, True)
 for kind in ('smile', 'grin', 'full', 'fangs', 'buck'):
     for s in ('rest', 'mm', 'ee', 'eh', 'ah', 'oh'): L[f'lips-{kind}-{s}'] = ((lambda kind=kind, s=s: mouth(kind, s)), False)
+
+for kind in ('soft', 'cheer', 'teeth', 'smirk'): L[f'lips-{kind}-rest'] = ((lambda kind=kind: mouth(kind, 'rest')), False)
+GRILL = mat('grill', (1, 0, 0), .16, 1, .02); GRILL.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .45
+def grill(kind, shape):
+    """Only the teeth, in metal. Everything else in the mouth still hides what it would hide."""
+    mouth(kind, shape, True)
+    for o in S.objects:
+        if o.type == 'MESH' and o.data.materials and o.data.materials[0] != GRILL: o.is_holdout = True
+for kind, shapes in dict(smile='ee eh ah', full='ee ah', grin='rest ee eh ah', fangs='rest mm ee eh ah oh', buck='rest mm ee eh ah', cheer='rest', teeth='rest').items():
+    for s in shapes.split(): L[f'grill-{kind}-{s}'] = ((lambda kind=kind, s=s: grill(kind, s)), False)
 
 # ---- hair, in front of the head and behind it
 def scalp(front, back, r=1.06, m=A, jit=.012, part_=None):
@@ -301,6 +341,32 @@ def _():
     # short sides that fade out in front of the ears
     o = ball((0, .02, .02), (RX*1.03, RY*1.03, RZ*1.03), fade_mat(-.10, .34), 4, 0); b = bmesh.new(); b.from_mesh(o.data)
     bmesh.ops.delete(b, geom=[f for f in b.faces if (lambda c: c.z < -.16 or c.y < -.70 + .5*max(0, .12-c.z))(f.calc_center_median())], context='FACES'); b.to_mesh(o.data); b.free()
+@part('hair-curtains', True)
+def _():
+    # parted in the middle: wavy locks fall to both sides and flick at the ends
+    scalp(.70, .02, 1.05, part_=lambda c: .20*max(0, 1-abs(c.x)/.4) if c.y < 0 else 0)
+    tube([(0, -.72, .86), (0, -.45, 1.0), (0, 0, 1.12), (0, .4, 1.1)], .13, A2, 6)
+    # where each lock starts, swells, passes the temple and ends; then its width and how it waves
+    locks = [([(.02, .10, 1.13), (.50, .05, 1.24), (1.02, .0, .82), (1.17, -.05, .30), (1.12, -.10, -.08), (1.30, -.14, -.30)], .25, .030, 0, A2),
+             ([(.02, -.15, 1.12), (.46, -.25, 1.22), (.98, -.32, .78), (1.13, -.36, .26), (1.05, -.40, -.06), (1.20, -.44, -.22)], .25, .035, 2, A),
+             ([(.02, -.42, 1.06), (.40, -.60, 1.13), (.86, -.66, .74), (1.03, -.66, .28), (.94, -.66, .02), (1.07, -.70, -.13)], .24, .035, 4, A2),
+             ([(.02, -.66, .97), (.30, -.93, 1.00), (.66, -.99, .66), (.84, -.93, .32), (.80, -.92, .12), (.66, -.98, .05)], .21, .025, 1, A)]
+    for s in (-1, 1):
+        for P, w, a, ph, m in locks:
+            if s < 0: P = [(x*(.97 if 0 < i < 5 else 1), y, z+(.03 if i > 3 else 0)) for i, (x, y, z) in enumerate(P)]
+            n = 15; pts = list(zip(*[[v for _, v in smooth_line([(k, c[d]) for k, c in enumerate(P)], n)] for d in range(3)]))
+            pts = [(s*(x + a*sin(i*1.05+ph)), y, z + a*.7*cos(i*1.05+ph)) for i, (x, y, z) in enumerate(pts)]
+            tube(pts, [w*(.42, .60, .78, .92, 1, 1, .98, .94, .90, .84, .76, .64, .48, .28, .03)[i] for i in range(n)], m, 6, flat=.6)
+        # loose strands on top of the locks
+        for a_, b_, w, bend in (((.10, -.80, 1.10), (.80, -.98, .52), .075, (.14, -.08, .16)), ((.12, -.52, 1.24), (1.06, -.70, .46), .075, (.16, -.06, .20)), ((.60, -.70, 1.02), (1.24, -.62, .14), .07, (.12, -.05, .10))):
+            spike((s*a_[0], a_[1], a_[2]), (s*b_[0], b_[1], b_[2]), w, .06, A, (s*bend[0], bend[1], bend[2]), ((0, .3), (.2, .8), (.4, 1), (.6, .95), (.8, .6)))
+@part('hairback-curtains')
+def _():
+    ball((0, .25, .10), (1.12, .70, .95), A2, 3, .012)
+    for s in (-1, 1): # the longer hair at the neck, turning outwards
+        for P, w in (([(.86, .1, .1), (1.02, .06, -.32), (.98, .02, -.56), (1.16, 0, -.72)], .20), ([(.66, .1, -.1), (.86, .06, -.55), (.80, .02, -.80), (.95, 0, -.98)], .19), ([(.40, .12, -.3), (.62, .08, -.75), (.56, .04, -.95), (.68, .02, -1.12)], .17)):
+            pts = list(zip(*[[v for _, v in smooth_line([(k, c[d]) for k, c in enumerate(P)], 9)] for d in range(3)]))
+            tube([(s*x, y, z) for x, y, z in pts], [w*(1, 1, 1, .95, .88, .76, .58, .34, .03)[i] for i in range(9)], A, 6, flat=.6)
 @part('hair-broccoli', True)
 def _():
     # a heap of loose ringlets on top, tumbling over the forehead
@@ -467,6 +533,12 @@ def arms(m, x=.66, z=.18):
 ring = lambda rx, rz, n: [(rx*cos(2*pi*i/n), rz*sin(2*pi*i/n)) for i in range(n)]
 @part('eyewear-round', True)
 def _(): rims(ring(.31, .31, 24), AS, .042); arms(AS, .68, .08); tube([(-.09, -1.13, EZ+.08), (0, -1.16, EZ+.13), (.09, -1.13, EZ+.08)], .036, AS, 8, smooth=True)
+def rounded(w, h, c, low=1): # a rectangle with round corners, a little narrower at the bottom if low < 1
+    return [((sx*(w-c)+c*cos(a))*(low if sz < 0 else 1), sz*(h-c)+c*sin(a)) for sx, sz, q in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in [pi/2*(q+i/5) for i in range(6)]]
+@part('eyewear-slim', True)
+def _(): rims(rounded(.315, .135, .05, .95), AS, .028); arms(AS, .69, .07); tube([(-.08, -1.13, EZ+.05), (0, -1.16, EZ+.075), (.08, -1.13, EZ+.05)], .024, AS, 8, smooth=True)
+@part('eyewear-square', True)
+def _(): rims(rounded(.31, .27, .08, .94), AS, .042); arms(AS, .69, .13); tube([(-.08, -1.13, EZ+.09), (0, -1.16, EZ+.12), (.08, -1.13, EZ+.09)], .036, AS, 8, smooth=True)
 @part('eyewear-shades', True)
 def _():
     P = [(-.31, .17), (.33, .20), (.35, .06), (.24, -.22), (-.12, -.24), (-.29, -.08)]

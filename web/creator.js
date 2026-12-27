@@ -37,8 +37,8 @@ function drawPick() {
     const on = s.many ? look.extras.includes(option) : look[slot] === option;
     // A hat's colour doesn't suit the next hat, so things with their own colours start fresh.
     const fresh = ['hat', 'eyewear'].includes(slot) && !on ? { colours: { ...look.colours, [slot]: undefined } } : {};
-    const next = s.many ? { extras: on ? look.extras.filter((x) => x !== option) : [...look.extras, option] } : { [slot]: option, ...fresh };
-    const picture = still(Doods.tidy({ ...look, ...(s.many ? { extras: [option] } : next) }));
+    const next = s.many ? { extras: on ? look.extras.filter((x) => x !== option) : [...look.extras, option], ...(option === 'grills' && { lips: Doods.withGrills(look).lips }) } : { [slot]: option, ...fresh };
+    const picture = still(Doods.tidy({ ...look, ...(s.many ? { lips: option === 'grills' ? Doods.withGrills(look).lips : look.lips, extras: [option] } : next) }));
     const b = el('button', { type: 'button', className: 'tile' }, picture, el('span', { textContent: name }));
     b.setAttribute('aria-pressed', on);
     b.onclick = () => change(next);

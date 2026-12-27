@@ -24,32 +24,47 @@ const face = {
   chubby: (j) => mirror([0, -172], [[104, -172, 172, -100, 176, -10], [180, 30, 216, 50, 214, 96 + j * 0.4], [208, 160 + j, 110, 174 + j, 0, 174 + j]]),
 };
 const EX = 64, EY = 8, MY = 100;
+let lens = 0; // each clip path needs its own name
+/** An eye that comes to a point at both ends: half its width, how far the lids reach up and down, and the iris. */
+const narrow = (a, w, up, low, iris) => {
+  const id = `doods-lens-${++lens}`, x = EX, y = EY + 4, lid = `M${x - w} ${y + 4}C${x - w * 0.5} ${y + up * 1.3} ${x + w * 0.5} ${y + up * 1.3} ${x + w} ${y - 5}`;
+  const shape = `${lid}C${x + w * 0.6} ${y + low} ${x - w * 0.5} ${y + low} ${x - w} ${y + 4}Z`;
+  return `<clipPath id="${id}"><path d="${shape}"/></clipPath>` + both(p(shape, '#fff', 'stroke-width="6"') + `<g clip-path="url(#${id})">${e(x, y - 1, iris, iris + 2, a, n) + e(x, y - 1, iris * 0.48, iris * 0.52, INK, n)}</g>` + l(lid, 10)) + [-x, x].map((at) => e(at + 6, y - (up < -20 ? 8 : 4), 5, 5, '#fff', n)).join('');
+};
 const eyes = {
   big: (a) => both(e(EX, EY, 29, 37, a, n)) + [-EX, EX].map((x) => e(x + 10, EY - 13, 10, 13, '#fff', n) + e(x - 10, EY + 16, 5, 6, '#fff', n)).join(''),
   wide: (a) => both(e(EX, EY, 38, 42, '#fff')) + [-EX + 4, EX - 4].map((x) => e(x, EY + 2, 21, 24, a, n) + e(x, EY + 2, 10, 12, INK, n) + e(x + 7, EY - 7, 6, 7, '#fff', n)).join(''),
   sleepy: (a) => both(p(`M${EX - 42} ${EY - 4}H${EX + 42}C${EX + 40} ${EY + 50} ${EX - 40} ${EY + 50} ${EX - 42} ${EY - 4}Z`, '#fff') + p(`M${EX - 22} ${EY}H${EX + 22}C${EX + 22} ${EY + 32} ${EX - 22} ${EY + 32} ${EX - 22} ${EY}Z`, a, n) + p(`M${EX - 10} ${EY}H${EX + 10}C${EX + 10} ${EY + 18} ${EX - 10} ${EY + 18} ${EX - 10} ${EY}Z`, INK, n) + l(`M${EX - 46} ${EY - 4}H${EX + 46}`, 13)),
   fierce: (a) => both(p(`M${EX - 40} ${EY + 4}L${EX + 40} ${EY - 30}C${EX + 46} ${EY + 50} ${EX - 30} ${EY + 50} ${EX - 40} ${EY + 4}Z`, '#fff') + p(`M${EX - 20} ${EY}L${EX + 18} ${EY - 16}C${EX + 24} ${EY + 32} ${EX - 18} ${EY + 32} ${EX - 20} ${EY}Z`, a, n) + e(EX, EY + 8, 9, 11, INK, n) + l(`M${EX - 44} ${EY + 6}L${EX + 44} ${EY - 32}`, 13)) + [-EX, EX].map((x) => e(x + 6, EY + 2, 5, 5, '#fff', n)).join(''),
   dot: (a) => both(e(EX, EY, 17, 21, a, n)) + [-EX, EX].map((x) => e(x + 5, EY - 7, 5, 6, '#fff', n)).join(''),
+  almond: (a) => narrow(a, 40, -30, 34, 21),
+  thin: (a) => narrow(a, 42, -14, 20, 17),
+  happy: (a) => both(l(`M${EX - 32} ${EY + 18}C${EX - 26} ${EY - 26} ${EX + 26} ${EY - 26} ${EX + 32} ${EY + 18}`, 14, a)),
   shut: () => both(l(`M${EX - 30} ${EY + 14}q30 -30 60 0`, 11)),
 };
 /** Mouths use the same six shapes as the default avatars, dressed up. */
-function lips(kind, m, [skin, colour, tongue]) {
+function lips(kind, m, [skin, colour, tongue, grills]) {
+  const white = grills ?? '#fff', gap = (d, w = 4) => (grills ? l(d, w, shade(grills, 0.55)) : '');
   const s = Doods.mouthShapes[m], small = kind === 'grin' && m === 'rest';
   let out = '';
-  if (small) out = p('M-46 -14Q0 8 46 -14Q42 36 0 38Q-42 36 -46 -14Z', '#fff') + l('M-42 8Q0 28 42 8M-16 -4V36M16 -4V36', 5);
+  if (kind === 'soft') out = l('M-34 -8Q0 26 34 -8', 9) + both(l('M27 -11Q36 -12 40 -3', 7));
+  else if (kind === 'smirk') out = l('M-24 8Q14 14 36 -12', 10) + l('M28 -16Q38 -17 42 -7', 7);
+  else if (kind === 'teeth') out = p('M-42 -14Q0 4 42 -14Q34 30 0 32Q-34 30 -42 -14Z', white) + gap('M-24 -8V22M-8 -5V30M8 -5V30M24 -8V22M-36 10Q0 20 36 10');
+  else if (kind === 'cheer') out = p('M-42 -16Q0 0 42 -16Q38 46 0 48Q-38 46 -42 -16Z', DARK, n) + p('M-42 -16Q0 0 42 -16Q41 0 36 8Q0 18 -36 8Q-41 0 -42 -16Z', white, n) + gap('M-24 -10V10M-8 -8V12M8 -8V12M24 -10V10') + p('M-24 32Q0 16 24 32Q14 47 0 47Q-14 47 -24 32Z', tongue, n) + l('M-42 -16Q0 0 42 -16Q38 46 0 48Q-38 46 -42 -16Z', 9);
+  else if (small) out = p('M-46 -14Q0 8 46 -14Q42 36 0 38Q-42 36 -46 -14Z', white) + l('M-42 8Q0 28 42 8M-16 -4V36M16 -4V36', 5);
   else if (s.line) {
     if (kind === 'full') out = p('M-38 2C-24 -8 -14 -18 -6 -17Q0 -13 6 -17C14 -18 24 -8 38 2C24 30 -24 30 -38 2Z', colour) + l('M-34 2Q-14 6 0 3Q14 6 34 2', 5);
     else {
-      if (kind === 'fangs') out = both(p('M8 6L25 3L17 28Z', '#fff', 'stroke-width="6"'));
-      if (kind === 'buck') out = p('M-19 7H0V30Q-18 32 -19 26ZM19 7H0V30Q18 32 19 26Z', '#fff', 'stroke-width="6"');
+      if (kind === 'fangs') out = both(p('M8 6L25 3L17 28Z', white, 'stroke-width="6"'));
+      if (kind === 'buck') out = p('M-19 7H0V30Q-18 32 -19 26ZM19 7H0V30Q18 32 19 26Z', white, 'stroke-width="6"');
       out += l(s.line, 10);
     }
   } else {
     const teeth = kind === 'grin' && m === 'ah' ? s.teeth : kind === 'fangs' || kind === 'buck' ? '' : s.teeth;
     if (kind === 'full') out = l(s.o, 34) + l(s.o, 18, colour);
-    out += p(s.o, DARK, n) + (teeth ? p(teeth, '#fff', n) : '') + (s.tongue ? p(s.tongue, tongue, n) : '') + (s.mid && teeth ? l(s.mid, 5) : '');
-    if (kind === 'fangs') { const x = m === 'oh' ? 9 : m === 'eh' ? 13 : 19, y = m === 'ah' ? -16 : m === 'oh' ? -12 : -11; out += both(p(`M${x - 7} ${y}H${x + 7}L${x} ${y + 22}Z`, '#fff', n)); }
-    if (kind === 'buck' && m !== 'oh') { const y = m === 'ah' ? -17 : -11; out += p(`M-15 ${y}H15V${y + 21}H-15Z`, '#fff', n) + l(`M0 ${y}V${y + 21}M-15 ${y}V${y + 21}H15V${y}`, 4); }
+    out += p(s.o, DARK, n) + (teeth ? p(teeth, white, n) + gap(m === 'ah' ? 'M-18 -16V-5M-6 -17V-6M6 -17V-6M18 -16V-5' : m === 'eh' ? 'M-9 -11V-2M0 -11V-2M9 -11V-2' : m === 'ee' ? 'M-20 -10V18M-7 -11V20M7 -11V20M20 -10V18' : '') : '') + (s.tongue ? p(s.tongue, tongue, n) : '') + (s.mid && teeth ? l(s.mid, 5) : '');
+    if (kind === 'fangs') { const x = m === 'oh' ? 9 : m === 'eh' ? 13 : 19, y = m === 'ah' ? -16 : m === 'oh' ? -12 : -11; out += both(p(`M${x - 7} ${y}H${x + 7}L${x} ${y + 22}Z`, white, n)); }
+    if (kind === 'buck' && m !== 'oh') { const y = m === 'ah' ? -17 : -11; out += p(`M-15 ${y}H15V${y + 21}H-15Z`, white, n) + l(`M0 ${y}V${y + 21}M-15 ${y}V${y + 21}H15V${y}`, 4); }
     out += kind === 'full' ? l(s.o, 5) : l(s.o, 9);
   }
   return `<g transform="translate(0 ${MY}) scale(1.32)">${out}</g>`;
@@ -57,6 +72,11 @@ function lips(kind, m, [skin, colour, tongue]) {
 const locks = (pts, f) => p('M' + pts.map((q) => q.join(' ')).join('L') + 'Z', f);
 const cap = 'M-182 10C-196 -110 -120 -192 0 -192C120 -192 196 -110 182 10L164 -14C158 -60 150 -80 134 -98'; // hair lying on the head, up to the fringe
 
+/** Glasses with straight sides: half the width and height of a lens, its corners and how thick the frame is. */
+const frames = (a, w, h, corner, thick) => {
+  const lens = (more) => `<rect x="${68 - w}" y="${8 - h}" width="${w * 2}" height="${h * 2}" rx="${corner}" ${more}/>`, arm = `M${68 + w} ${8 - h * 0.45}L176 -8`, bridge = `M${w - 68} ${4 - h * 0.3}Q0 ${-6 - h * 0.3} ${68 - w} ${4 - h * 0.3}`;
+  return both(lens(`fill="#fff" fill-opacity=".1" stroke-width="${thick + 11}"`) + lens(`fill="none" stroke="${a}" stroke-width="${thick}"`) + l(arm, thick + 9) + l(arm, thick - 1, a) + gloss(`M${80 - w} ${20 - h}L${94 - w} ${20 - h}`, 6)) + l(bridge, thick + 9) + l(bridge, thick - 1, a);
+};
 const parts = {
   'ears-person': ([a]) => both(e(184, 8, 31, 42, a) + l('M178 -6Q196 -10 194 12', 7, shade(a, 0.45))),
   'ears-pointy': ([a]) => both(p('M160 -30C210 -40 262 -62 300 -92C292 -30 240 34 166 48Z', a) + l('M186 0C214 -8 240 -26 262 -52', 8, shade(a, 0.4))),
@@ -86,6 +106,9 @@ const parts = {
     const locks = [[-140, -190, 10, 1.3], [-62, -214, 50, 1.1], [20, -208, -15, 1.4], [100, -194, 60, 1.2], [156, -138, 100, 1.1], [-172, -128, -40, 1], [-104, -138, 30, 1.4], [-28, -146, -30, 1.2], [48, -138, 20, 1.3], [112, -122, -20, 1.1], [-136, -84, 80, 1], [-68, -84, 0, 1.2], [0, -80, 60, 1.1], [66, -78, -40, 1.1], [130, -76, 40, 0.9]];
     return puff(heap, a) + inside + locks.map(([x, y, t, k]) => l('M-24 14C-30 -14 0 -30 17 -13C29 1 15 19 1 11', 8 / k, Doods.mix(a, hexLight(a) ? INK : '#ffffff', hexLight(a) ? 0.45 : 0.3), `transform="translate(${x} ${y}) rotate(${t}) scale(${k})"`)).join('');
   },
+  'hair-curtains': ([a]) => p('M0 -204C40 -250 128 -240 178 -178C222 -124 214 -56 212 -30C210 -8 222 2 236 6C222 24 198 24 184 14C184 26 192 34 200 38C176 46 150 28 144 4C126 6 112 -6 108 -22C100 -66 62 -108 0 -138C-62 -108 -98 -70 -104 -26C-108 -8 -122 6 -142 4C-150 28 -176 44 -200 36C-192 32 -184 24 -184 12C-198 22 -222 22 -236 4C-222 0 -210 -10 -212 -32C-214 -58 -222 -126 -178 -180C-128 -240 -40 -250 0 -204Z', a) +
+    l('M0 -204V-142M22 -196C84 -186 134 -138 142 -70C144 -44 152 -20 166 -10M52 -214C120 -200 172 -146 178 -84C178 -60 182 -44 192 -34M14 -168C60 -146 100 -112 118 -66M-22 -196C-84 -186 -134 -138 -142 -72C-144 -46 -152 -22 -166 -12M-52 -214C-120 -200 -172 -146 -178 -86C-178 -62 -182 -46 -192 -36M-14 -168C-60 -146 -98 -114 -114 -70', 7, hexLight(a) ? shade(a, 0.4) : light(a, 0.28)) + gloss('M-142 -178Q-118 -204 -86 -212'),
+  'hairback-curtains': ([a]) => p('M0 -190C140 -190 200 -110 198 0C198 50 206 76 226 90C212 104 194 102 184 96C186 122 196 138 210 148C190 160 164 152 154 140C152 162 158 178 168 190C146 194 124 180 116 160C60 70 -60 70 -116 160C-124 180 -146 194 -168 190C-158 178 -152 162 -154 140C-164 152 -190 160 -210 148C-196 138 -186 122 -184 96C-194 102 -212 104 -226 90C-206 76 -198 50 -198 0C-200 -110 -140 -190 0 -190Z', shade(a, 0.18)),
   'hair-mushroom': ([a]) => p('M-206 -78C-222 -180 -126 -246 0 -246C126 -246 222 -180 206 -78C204 -62 190 -56 178 -66L160 -52L138 -72L112 -44L84 -68L54 -40L28 -66L-2 -38L-32 -66L-58 -42L-86 -68L-114 -46L-138 -72L-160 -52L-178 -66C-190 -56 -204 -62 -206 -78Z', a) + l('M-4 -236C-40 -200 -58 -150 -60 -104M10 -236C30 -200 44 -150 42 -102M-60 -226C-108 -196 -134 -152 -140 -110M64 -224C108 -196 132 -150 136 -108', 7, shade(a, 0.4)) + gloss('M-168 -140Q-150 -184 -112 -204'),
   'hair-buns': ([a]) => p(cap + 'C100 -76 76 -78 62 -108C50 -78 14 -72 -4 -110C-22 -74 -56 -74 -68 -106C-84 -78 -112 -76 -134 -98C-150 -80 -158 -60 -164 -14Z', a) + gloss('M-104 -148Q-80 -166 -52 -172'),
   'hairback-buns': ([a, b]) => both(e(140, -206, 66, 62, a) + l('M112 -214C126 -246 168 -240 170 -210C168 -188 136 -186 136 -204', 7, shade(a, 0.4)) + l('M82 -176Q112 -160 124 -138', 24) + l('M82 -176Q112 -160 124 -138', 11, b)),
@@ -104,6 +127,8 @@ const parts = {
   'hat-retro': ([a]) => l('M-190 -8C-200 -258 200 -258 190 -8', 19) + `<g class="nh">${l('M-190 -8C-200 -258 200 -258 190 -8', 7, '#cfd5de')}</g>` + l('M-196 40C-200 90 -182 110 -190 160', 8) + both(`<rect x="180" y="-62" width="20" height="44" rx="6" fill="${INK}"/>` + e(192, 6, 32, 48, a) + e(204, 6, 13, 24, INK, n) + e(204, 6, 6, 13, '#cfd5de', n)) + [-1, 1].map((k) => gloss(`M${k * 192 - 18} -8Q${k * 192 - 18} -22 ${k * 192 - 10} -30`, 7)).join(''),
   'hat-horns': ([a, b]) => both(p('M52 -150C80 -196 140 -210 150 -308C200 -240 196 -150 126 -104C100 -112 70 -128 52 -150Z', a) + p('M52 -150C64 -170 76 -180 92 -190C112 -166 134 -148 156 -140C148 -124 138 -112 126 -104C100 -112 70 -128 52 -150Z', b, 'stroke-width="8"') + gloss('M158 -258Q160 -226 150 -206', 8)),
   'eyewear-round': ([a]) => both(e(68, 8, 54, 54, '#fff', 'fill-opacity=".22" stroke-width="22"') + e(68, 8, 54, 54, 'none', `stroke="${a}" stroke-width="10"`) + l('M122 2L176 -8', 19) + l('M122 2L174 -8', 9, a) + gloss('M40 -8Q46 -24 60 -28', 8)) + l('M-16 -2Q0 -12 16 -2', 19) + l('M-17 -2Q0 -11 17 -2', 9, a),
+  'eyewear-slim': ([a]) => frames(a, 54, 25, 9, 7),
+  'eyewear-square': ([a]) => frames(a, 53, 47, 14, 10),
   'eyewear-shades': ([a]) => both(p('M2 -34H132C136 20 118 56 80 58C40 58 16 40 10 0Z', INK) + l('M126 -28L178 -12', 20) + l('M126 -27L176 -12', 10, a)) + p('M-142 -44H142V-22H-142Z', a, 'stroke-width="8"') + [-70, 70].map((x) => l(`M${x - 34} 14L${x - 12} -10M${x - 14} 22L${x + 14} -8`, 8, '#fff', 'opacity=".45"')).join(''),
   'eyewear-hearts': ([a, , c]) => both(l('M126 -6L178 -12', 20) + l('M126 -6L176 -12', 10, a) + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, 'stroke-width="24"') + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, `stroke="${a}" stroke-width="11"`)) + [-70, 70].map((x) => gloss(`M${x - 40} -4Q${x - 38} -20 ${x - 26} -22`, 9)).join(''),
   'eyewear-goggles': ([a, b]) => both(p('M130 -28L182 -34V30L130 40Z', INK)) + p('M-112 -58H112C152 -58 160 -30 156 6C152 48 124 66 84 66C48 66 30 40 0 40C-30 40 -48 66 -84 66C-124 66 -152 48 -156 6C-160 -30 -152 -58 -112 -58Z', a) + p('M-104 -38H104C130 -38 138 -18 134 6C130 34 112 46 84 46C54 46 34 20 0 20C-34 20 -54 46 -84 46C-112 46 -130 34 -134 6C-138 -18 -130 -38 -104 -38Z', b, 'stroke-width="7"') + l('M-100 16L-68 -20M-70 24L-34 -18', 11, '#fff', 'opacity=".6"'),
