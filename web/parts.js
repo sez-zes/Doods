@@ -244,7 +244,8 @@ function entry(recipe, { motion = 'bounce', still = false } = {}) {
     move: (s) => {
       const hat = Doods.hatLag(s), ear = high ? sin(s.t * 1.3) * 1.5 + (hat - s.k) * 16 + hat * 4 : sin(s.t * 11) * s.v * 4;
       return {
-        all: Doods.motions[motion](s),
+        // Asleep, the head hangs to one side and slowly breathes.
+        all: `${Doods.motions[motion](s)} ${turn((s.z ?? 0) * (6 + sin(s.t * 1.5) * 1.5), 200, FLOOR)}`,
         hat: `translate(0 ${-max(-0.05, hat) * (BANDS.includes(r.hat) ? 0 : 22)}) ${turn((hat - s.k) * (BANDS.includes(r.hat) ? 0 : 5), 400, 420)}`,
         brow: `translate(0 ${-max(0, s.k) * 14})`, hairback: turn(sin(s.t * 2.6) * s.w * 2, 400, 480), earrings: turn(sin(s.t * 7) * s.w * 1.2, 400, 480),
         earL: turn(high ? -ear : ear, high ? 320 : 230, high ? 400 : 520), earR: turn(high ? ear : -ear, high ? 480 : 570, high ? 400 : 520),

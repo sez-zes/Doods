@@ -20,7 +20,7 @@ const characters = {
     name: 'Strawhat', what: 'Monkey', act: 'The hat lands a moment after the head', pitch: 160,
     place: 'translate(-18.7 4) scale(.44)',
     at: { rest: [104, 261, 792, 584], mm: [104, 261, 792, 584], ee: [104, 261, 792, 590], eh: [104, 261, 792, 588], ah: [104, 261, 792, 657], oh: [104, 261, 792, 637],
-      blink: [237, 397, 466, 252], hat: [26, 94, 942, 425], earL: [59, 419, 237, 261], earR: [703, 419, 239, 258] },
+      sleep: [104, 261, 792, 584], blink: [237, 397, 466, 252], hat: [26, 94, 942, 425], earL: [59, 419, 237, 261], earR: [703, 419, 239, 258] },
     // The shut eyes are a patch over the face. It doesn't fit the two widest mouths, so there it waits.
     noBlink: ['ah', 'oh'],
     layers: (picture, head) => `<g data-m="earL">${picture('earL')}</g><g data-m="earR">${picture('earR')}</g>${head}<g data-m="hat">${picture('hat')}</g>`,
@@ -40,9 +40,9 @@ for (const [id, c] of Object.entries(characters)) {
   const url = (part) => `/characters/${id}/${part}.webp`;
   const picture = (part) => { const [x, y, w, h] = c.at[part]; return `<image href="${url(part)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`; };
   const head = Doods.mouths.map((m) => `<g data-mouth="${m}"${m === 'rest' ? '' : ' display="none"'}>${picture(m)}` +
-    (c.noBlink.includes(m) ? '' : `<g data-eye="shut" display="none">${picture('blink')}</g>`) + '</g>').join('');
+    (c.noBlink.includes(m) ? '' : `<g data-eye="shut" display="none">${picture('blink')}</g>`) + '</g>').join('') + `<g data-mouth="sleep" display="none">${picture('sleep')}</g>`;
   Doods.cast[id] = {
-    name: c.name, what: c.what, act: c.act, pitch: c.pitch, colours: [['none', 'none', 'none']], move: c.move,
+    name: c.name, what: c.what, act: c.act, pitch: c.pitch, asleep: 'sleep', colours: [['none', 'none', 'none']], move: c.move,
     draw: () => (Doods.drawingEdge() ? '' : `<g transform="${c.place}"><g data-m="all">${c.layers(picture, head)}</g></g>`),
     // Load every picture up front, so the first word doesn't flash an empty face.
     ready: Object.keys(c.at).map((part) => { const i = new Image(); i.src = url(part); i.decode().catch(() => {}); return i; }),

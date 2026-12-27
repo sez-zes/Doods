@@ -36,7 +36,7 @@ function define(d, url = (slot) => `/custom/${d.id}/${slot}.png?v=${d.rev}`) {
     return eyes(Doods.mouths.map((m) => `<g data-mouth="${m}"${m === 'rest' ? '' : ' display="none"'}>${picture([m, ...instead[m]].find((x) => have.has(x)) ?? 'rest')}</g>`).join(''));
   };
   Doods.cast[d.id] = {
-    name: d.name, what: 'Yours', custom: true, rev: d.rev, colours: [['none', 'none', 'none']],
+    name: d.name, what: 'Yours', custom: true, rev: d.rev, sleeps: false, colours: [['none', 'none', 'none']],
     draw: () => (Doods.drawingEdge() ? '' : `<g data-m="all">${drawing()}</g>`),
     move: (s) => ({ all: motions[d.motion](s) }),
     // Load every picture up front, so the first word doesn't flash an empty face.

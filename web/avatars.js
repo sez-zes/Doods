@@ -2,7 +2,7 @@
    const a = Doods.make(element, 'raccoon', {colour: 0});
    a.hear(level, mouth)   real voice: level 0..1, mouth one of Doods.mouths (optional)
    a.say(ms)              pretend speech, for previews
-   a.mute(true)           eyes closed
+   a.mute(true)           falls asleep: eyes closed, no smile, small z's
    Every avatar keeps its own state, so one voice can only ever move one avatar. */
 (() => {
 const INK = '#1d1633';
@@ -176,14 +176,18 @@ const css = '.dh *{fill:#fff!important;stroke:#fff!important;stroke-width:28px!i
 const svg = (id, colour = 0, edge = true) => {
   const c = cast[id], [a, b, d] = c.colours[colour % c.colours.length];
   let back = ''; if (edge) { halo = true; back = `<g class="dh">${c.draw()}</g>`; halo = false; }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 428 436" style="clip-path:inset(-20% -20% 0 -20%);--a:${a};--b:${b};--c:${d}" stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"><style>${css}</style>${back}<g>${c.draw()}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 428 436" style="clip-path:inset(-20% -20% 0 -20%);--a:${a};--b:${b};--c:${d}" stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"><style>${css}</style>${back}<g>${c.draw()}</g>${c.sleeps === false ? '' : zs()}</svg>`;
 };
+
+/* ---- asleep while muted. Three z's drift up beside the head, one after the other ---- */
+const zs = () => [0, 1, 2].map(i => `<g data-m="z${i}" opacity="0">${l('M-10 -10H10L-10 10H10', 17)}${l('M-10 -10H10L-10 10H10', 7, '#fff')}</g>`).join('');
+const zAt = (i, t) => { const k = (t * .22 + i / 3) % 1; return { place: `translate(${326 + k * 44 + sin(k * 8) * 5} ${128 - k * 112}) rotate(${sin(k * 8) * 9 - 6}) scale(${.55 + k * .75})`, fade: Math.min(1, k * 6, (1 - k) * 3) }; };
 
 const live = new Set(), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const rnd = (a, b) => a + Math.random() * (b - a);
 function make(el, id, { colour = 0 } = {}) {
-  const s = { t: rnd(0, 9), v: 0, k: 0, w: 0 }, c = cast[id];
-  let root, parts, vel = 0, target = 0, shape = 'rest', shown, shut, muted = false, blinkAt = rnd(1, 5), until = 0, next = 0, heard = 0, idx = 0;
+  const s = { t: rnd(0, 9), v: 0, k: 0, w: 0, z: 0 }, c = cast[id];
+  let root, parts, vel = 0, target = 0, shape = 'rest', shown, shut, muted = false, dozing = false, blinkAt = rnd(1, 5), until = 0, next = 0, heard = 0, idx = 0;
   const q = m => parts[m] || [];
   const a = {
     id, el, on: null,
@@ -207,12 +211,16 @@ function make(el, id, { colour = 0 } = {}) {
       } else if (now - heard > 180 && target) { target = 0; shape = 'rest'; }
       s.t += dt; s.v += (target - s.v) * Math.min(1, dt * 22); s.w += (target - s.w) * Math.min(1, dt * (target > s.w ? 5 : 1.8));
       vel += (-190 * (s.k - s.v * .35) - 15 * vel) * dt; s.k = Math.max(-.25, Math.min(1.1, s.k + vel * dt));
+      s.z += ((muted && c.sleeps !== false ? 1 : 0) - s.z) * Math.min(1, dt * 3); if (!muted && s.z < .01) s.z = 0;
       blinkAt -= dt; if (blinkAt < -.12) blinkAt = rnd(1.6, 5.5);
       const z = muted || blinkAt < 0;
       if (z !== shut) { shut = z; root.querySelectorAll('[data-eye]').forEach(x => x.setAttribute('display', (x.dataset.eye == 'shut') == z ? 'inline' : 'none')); }
-      if (shape !== shown) { shown = shape; root.querySelectorAll('[data-mouth]').forEach(x => x.setAttribute('display', x.dataset.mouth == shape ? 'inline' : 'none')); }
-      const still = calm.matches ? { t: 0, v: s.v, k: 0, w: 0 } : s, mv = c.move(still);
+      const look = muted && c.sleeps !== false ? c.asleep ?? 'mm' : shape;   // nobody smiles in their sleep
+      if (look !== shown) { shown = look; root.querySelectorAll('[data-mouth]').forEach(x => x.setAttribute('display', x.dataset.mouth == look ? 'inline' : 'none')); }
+      const still = calm.matches ? { t: 0, v: s.v, k: 0, w: 0, z: s.z } : s, mv = c.move(still);
       for (const m in mv) if (mv[m]) q(m).forEach(x => x.setAttribute('transform', mv[m]));
+      if (s.z || dozing) for (let i = 0; i < 3; i++) { const z = zAt(i, still.t); q('z' + i).forEach(x => { x.setAttribute('transform', z.place); x.setAttribute('opacity', (z.fade * s.z).toFixed(3)); }); }
+      dozing = s.z > 0;
       c.tick && c.tick(q, still);
     },
     remove() { live.delete(a); el.innerHTML = ''; }

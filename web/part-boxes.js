@@ -24,7 +24,7 @@ Doods.partBoxes = {
   'eyes-dot': [310, 504, 180, 47],
   'eyes-fierce': [271, 484, 258, 93],
   'eyes-happy': [284, 497, 232, 56],
-  'eyes-shut': [286, 510, 228, 45],
+  'eyes-shut': [284, 515, 232, 42],
   'eyes-sleepy': [271, 516, 258, 61],
   'eyes-thin': [275, 507, 250, 39],
   'eyes-wide': [285, 478, 230, 99],

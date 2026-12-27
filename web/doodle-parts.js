@@ -40,7 +40,7 @@ const eyes = {
   almond: (a) => narrow(a, 40, -30, 34, 21),
   thin: (a) => narrow(a, 42, -14, 20, 17),
   happy: (a) => both(l(`M${EX - 32} ${EY + 18}C${EX - 26} ${EY - 26} ${EX + 26} ${EY - 26} ${EX + 32} ${EY + 18}`, 14, a)),
-  shut: () => both(l(`M${EX - 30} ${EY + 14}q30 -30 60 0`, 11)),
+  shut: () => both(l(`M${EX - 31} ${EY + 2}q31 32 62 0`, 11)),
 };
 /** Mouths use the same six shapes as the default avatars, dressed up. */
 function lips(kind, m, [skin, colour, tongue, grills]) {

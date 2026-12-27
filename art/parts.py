@@ -181,7 +181,7 @@ def lids(kind):
             k = .8 if kind == 'thin' else 1; ball((x+.035, y-.08, EZ+(.03 if kind == 'thin' else .055)), (.028*k, .012, .032*k), WHITE, 3, 0, r, True)
         if kind == 'happy': line([(x+.19*cos(a), y-.03, EZ-.07+.19*sin(a)) for a in [pi*i/14 for i in range(15)]], .045, AS)
         if kind == 'dot': ball((x, y, EZ), (.10, .05, .12), AS, 4, 0, r, True); ball((x+.03, y-.05, EZ+.045), (.03, .012, .036), WHITE, 3, 0, r, True)
-        if kind == 'shut': line([(x+.18*cos(a), y-.02, EZ-.09+.14*sin(a)) for a in [pi*i/10 for i in range(11)]], .042, INK)
+        if kind == 'shut': line([(x+.19*cos(a), y-.02, EZ+.02-.12*sin(a)) for a in [pi*i/14 for i in range(15)]], .042, INK) # hangs down, or closed eyes look like a grin
 for k in ('big', 'wide', 'sleepy', 'fierce', 'dot', 'thin', 'almond', 'happy', 'shut'): L['eyes-'+k] = ((lambda k=k: lids(k)), False)
 def brows(tilt):
     for s in (-1, 1): box(.19, .035, .045, A, place((s*EX, -.98, .55), (0, s*tilt, s*.3)), .7)
