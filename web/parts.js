@@ -17,7 +17,7 @@ const slots = {
   nose: { name: 'Nose', options: { button: 'Button', snout: 'Snout', clown: 'Clown', none: 'None' } },
   lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
   hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
-  beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', moustache: 'Moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
+  beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', lightstache: 'Light moustache', lightbeard: 'Light beard', moustache: 'Pointy moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
   hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns' } },
   extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
 };
@@ -68,6 +68,7 @@ const JAW = { rest: 0, mm: 0, ee: 1, eh: 1, ah: 2, oh: 2 }, DROP = [0, 7, 24];
 const EAR_RINGS = { cat: [-24, -196], bear: [-26, -186], bunny: [-86, -300] }; // how far a piercing moves from a person's ear
 /** How far the lower lip moves for each mouth, so something held in the mouth goes with it. */
 const LIP = { smile: 0, grin: 34, full: 14, fangs: 0, buck: 0 }, HOLD = { mm: 9, ee: 36, eh: 26, ah: 66, oh: 34 };
+const GROWN = ['stubble', 'lightstache', 'lightbeard']; // short hair that is drawn onto the face itself
 const BANDS = ['headphones', 'retro']; // these sit around the ears and don't bob like a hat
 const TOP_EARS = ['cat', 'bear', 'bunny'];
 const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436 }; // hair above this is inside the hat
@@ -87,7 +88,7 @@ function layers(r) {
   for (const x of ['plaster', 'freckles', 'blush', 'scar']) if (r.extras.includes(x)) add(`extra-${x}`, [own.extras[x] ?? dark]);
   add(`nose-${r.nose}`, [r.nose === 'snout' ? mix(skin, '#ffffff', 0.55) : r.nose === 'clown' ? '#e8243c' : mix(skin, '#ff6a5a', 0.14)]);
   if (r.extras.includes('nosering')) add('extra-nosering', [own.extras.nosering], { inner: true });
-  if (r.beard === 'stubble') out.push({ colours: [hair], mouths: (m) => `stubble-${r.face}-${JAW[m]}`, inner: true });
+  if (GROWN.includes(r.beard)) out.push({ colours: [hair], mouths: (m) => `${r.beard}-${r.face}-${JAW[m]}`, inner: true });
   else add(`beard-${r.beard}`, [hair], { drop: r.beard !== 'moustache', shade: r.beard === 'moustache' });
   out.push({ colours: [skin, c('lips'), '#ef5f6b'], mouths: (m) => `lips-${r.lips}-${m}`, inner: true });
   if (r.extras.includes('cigarette')) add('extra-cigarette', ['#e08a3c', '#ffc52e', '#ff5a1f'], { hold: true });
@@ -140,7 +141,7 @@ function bake(key, make) {
   return entry;
 }
 const picture = (name, colours) => {
-  if (name.startsWith('stubble-')) return stubble(name, colours[0]);
+  if (GROWN.includes(name.split('-')[0])) return grown(name, colours[0]);
   const b = box(name); if (!b) return '';
   const key = keyOf(name, colours);
   return image(key, bake(key, async () => tint(await load(name), colours)), b);
@@ -166,15 +167,15 @@ function shadow(list, face) {
   }), f);
 }
 
-/** Stubble is drawn here rather than rendered: a shadow and short hairs, kept inside the face. */
-function stubble(name, colour) {
-  const face = name.replace('stubble', 'face'), f = box(face), key = keyOf(name, [colour]);
+/** Short facial hair is drawn here rather than rendered: a tone and short hairs, kept inside the face. */
+function grown(name, colour) {
+  const [kind, shape3d, jaw] = name.split('-'), face = `face-${shape3d}-${jaw}`, f = box(face), key = keyOf(name, [colour]);
   return image(key, bake(key, async () => {
     const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3];
-    const g = c.getContext('2d'), { shape, dots } = Doods.stubble(name.at(-1));
+    const g = c.getContext('2d'), { shape, dots, tone, soft } = Doods.grown(kind, jaw);
     const area = new Path2D(shape), hairs = new Path2D(dots(g, area));
-    g.translate(400 - f[0], 520 - f[1]); g.fillStyle = g.strokeStyle = mix(colour, '#20141a', 0.35);
-    g.filter = 'blur(7px)'; g.globalAlpha = 0.34; g.fill(area, 'evenodd'); g.filter = 'none'; g.globalAlpha = 0.55; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.translate(400 - f[0], 520 - f[1]); g.fillStyle = g.strokeStyle = mix(colour, '#20141a', kind === 'stubble' ? 0.35 : 0.12);
+    g.filter = `blur(${soft}px)`; g.globalAlpha = tone; g.fill(area, 'evenodd'); g.filter = 'none'; g.globalAlpha = 0.55; if (kind !== 'stubble') g.strokeStyle = mix(colour, '#20141a', 0.55); g.lineWidth = 2.6; g.lineCap = 'round';
     g.stroke(hairs); g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(await load(face), 0, 0);
     return c;
@@ -243,5 +244,5 @@ function entry(recipe, { motion = 'bounce', still = false } = {}) {
     },
   };
 }
-Object.assign(Doods, { slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, mix });
+Object.assign(Doods, { grownKinds: GROWN, slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, mix });
 })();

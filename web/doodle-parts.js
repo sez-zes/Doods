@@ -119,10 +119,17 @@ const parts = {
 };
 const inside = /^(nose|extra-(nosering|plaster|freckles|blush|scar)|eyewear-patch)/; // on the face, so the white edge never sees them
 
-/** Where stubble grows, for both styles: around the mouth, along the jaw and up to the ears. The face trims the outside. */
-Doods.stubble = (jaw) => {
+/** Where short facial hair grows, for both styles. The face trims the outside, so it fits every jaw.
+    tone: how strongly it covers the skin, soft: how blurred its edge is in the 3D look. */
+Doods.grown = (kind, jaw) => {
   const j = [0, 16, 46][jaw];
-  const shape = `M-240 -30L-168 -30C-160 20 -146 56 -112 66C-74 74 -40 58 0 64C40 58 74 74 112 66C146 56 160 20 168 -30L240 -30V260H-240ZM0 ${82}C-30 78 -50 84 -52 100C-50 ${128 + j * 0.6} -28 ${138 + j * 0.7} 0 ${138 + j * 0.7}C28 ${138 + j * 0.7} 50 ${128 + j * 0.6} 52 100C50 84 30 78 0 82Z`;
+  const mouth = `M0 82C-30 78 -50 84 -52 100C-50 ${128 + j * 0.6} -28 ${138 + j * 0.7} 0 ${138 + j * 0.7}C28 ${138 + j * 0.7} 50 ${128 + j * 0.6} 52 100C50 84 30 78 0 82Z`;
+  const { shape, tone, soft } = {
+    stubble: { tone: 0.34, soft: 7, shape: `M-240 -30L-168 -30C-160 20 -146 56 -112 66C-74 74 -40 58 0 64C40 58 74 74 112 66C146 56 160 20 168 -30L240 -30V260H-240Z${mouth}` },
+    // trimmed short: a thin sideburn, along the jaw, and up into the moustache
+    lightbeard: { tone: 0.74, soft: 3, shape: `M-240 -34L-160 -34C-158 24 -150 78 -122 102C-104 116 -84 108 -74 92C-62 70 -30 62 0 69C30 62 62 70 74 92C84 108 104 116 122 102C150 78 158 24 160 -34L240 -34V260H-240Z${mouth}` },
+    lightstache: { tone: 0.72, soft: 2.5, shape: 'M0 68C18 60 44 65 60 82C66 90 62 97 53 95C36 87 18 85 0 87C-18 85 -36 87 -53 95C-62 97 -66 90 -60 82C-44 65 -18 60 0 68Z' },
+  }[kind];
   // The same hairs every time, so they don't crawl while the mouth moves.
   const dots = (g, area) => {
     let d = '', q = 7; const next = () => (q = q * 16807 % 2147483647) / 2147483647;
@@ -132,19 +139,19 @@ Doods.stubble = (jaw) => {
     }
     return d;
   };
-  return { shape, dots };
+  return { shape, dots, tone, soft };
 };
-let pen, areas = 0; // pen: only used to ask what lies inside the stubble's shape
-const doodleStubble = (kind, jaw, colour) => {
+let pen, areas = 0; // pen: only used to ask what lies inside the shape
+const doodleGrown = (hair, kind, jaw, colour) => {
   pen ??= document.createElement('canvas').getContext('2d');
-  const { shape, dots } = Doods.stubble(jaw), id = `doods-stubble-${++areas}`;
-  return `<clipPath id="${id}"><path d="${face[kind]([0, 16, 46][jaw])}"/></clipPath><g clip-path="url(#${id})">${p(shape, colour, n + ' fill-rule="evenodd" opacity=".26"')}${l(dots(pen, new Path2D(shape)), 4, colour, 'opacity=".75"')}</g>` + l(face[kind]([0, 16, 46][jaw]), 10);
+  const { shape, dots, tone } = Doods.grown(hair, jaw), id = `doods-grown-${++areas}`, faint = hair === 'stubble';
+  return `<clipPath id="${id}"><path d="${face[kind]([0, 16, 46][jaw])}"/></clipPath><g clip-path="url(#${id})">${p(shape, colour, n + ' fill-rule="evenodd" opacity="' + (faint ? 0.26 : tone + 0.08) + '"')}${l(dots(pen, new Path2D(shape)), 4, faint ? colour : shade(colour, 0.5), 'opacity=".75"')}</g>` + l(face[kind]([0, 16, 46][jaw]), 10);
 };
 
 Doods.doodle = (name, colours, edge) => {
   const [slot, kind, more] = name.split('-');
   if (edge && inside.test(name)) return '';
-  const s = slot === 'stubble' ? doodleStubble(kind, more, colours[0]) : slot === 'face' ? p(face[kind]([0, 16, 46][more]), colours[0])
+  const s = Doods.grownKinds.includes(slot) ? doodleGrown(slot, kind, more, colours[0]) : slot === 'face' ? p(face[kind]([0, 16, 46][more]), colours[0])
     : slot === 'eyes' ? eyes[kind](colours[0]) : slot === 'lips' ? lips(kind, more, colours) : parts[name]?.(colours) ?? '';
   return `<g transform="translate(400 520)">${s}</g>`;
 };
