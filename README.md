@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="140" alt="Doods logo: a yellow speech bubble with two eyes">
+
 # Doods
 
 Talking avatars for the people in a Discord voice channel, shown in OBS.
