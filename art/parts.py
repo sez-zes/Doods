@@ -287,6 +287,33 @@ def _():
 def _():
     ball((0, .25, .05), (1.20, .75, 1.10), A, 3, .012)
     for x, z in ((-1.02, -1.20), (-.72, -1.32), (-.38, -1.38), (0, -1.40), (.38, -1.38), (.72, -1.32), (1.02, -1.20)): spike((x*.98, .35, .15), (x*1.06, .3, z), .28, .24, A, (x*.10, 0, 0))
+def fade_mat(lo, hi):
+    """Hair (A) at the top running out into skin (B) at the bottom."""
+    m = mat('fade', (1, 0, 0), .55, .1, .02); n, l = m.node_tree.nodes, m.node_tree.links
+    g, x, k, c = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMapRange'), n.new('ShaderNodeValToRGB')
+    k.inputs['From Min'].default_value = lo; k.inputs['From Max'].default_value = hi
+    c.color_ramp.elements[0].color = (0, 1, 0, 1); c.color_ramp.elements[1].color = (1, 0, 0, 1)
+    l.new(g.outputs['Position'], x.inputs[0]); l.new(x.outputs['Z'], k.inputs['Value']); l.new(k.outputs[0], c.inputs[0])
+    l.new(c.outputs[0], next(q for q in n if q.type == 'BSDF_PRINCIPLED').inputs['Base Color']); return m
+@part('hairside-mushroom', True)
+def _():
+    # short sides that fade out in front of the ears
+    o = ball((0, .02, .02), (RX*1.03, RY*1.03, RZ*1.03), fade_mat(-.10, .34), 4, 0); b = bmesh.new(); b.from_mesh(o.data)
+    bmesh.ops.delete(b, geom=[f for f in b.faces if (lambda c: c.z < -.16 or c.y < -.70 + .5*max(0, .12-c.z))(f.calc_center_median())], context='FACES'); b.to_mesh(o.data); b.free()
+@part('hair-mushroom', True)
+def _():
+    # a wide, soft dome of strands that swirl out from the crown and end in a choppy fringe
+    random.seed(11); N = 46; prof = [(.10, 1.33), (.42, 1.29), (.72, 1.16), (.96, .95), (1.11, .72), (1.15, .55), (1.09, 0)]; V, F = [(0, .05, 1.34)], []
+    for j, (r, z) in enumerate(prof):
+        for i in range(N):
+            a = 2*pi*i/N + .5*(1-j/6)**2; x, y = cos(a), sin(a); tooth = i % 4; ridge = (.045 if i % 2 else -.02)*min(1, j/3)
+            if j == 6: z = .47 + .10*abs(x)**3 + (.16 if y > 0 else 0) + (-.13, -.02, .05, -.03)[tooth] + random.uniform(-.03, .03)
+            V.append(((r+ridge)*x, (r+ridge)*y*.96, z))
+    F += [(0, 1+i, 1+(i+1) % N) for i in range(N)]
+    for j in range(6):
+        for i in range(N): p, q = 1+j*N+i, 1+j*N+(i+1) % N; F += [(p, p+N, q+N), (p, q+N, q)]
+    o = mesh('cap', V, F, A); o.data.materials.append(A2); o.modifiers.new('s', 'SOLIDIFY').thickness = -.05
+    for q in o.data.polygons: q.material_index = 1 if q.index >= N and ((q.index-N)//4) % 2 else 0
 @part('hair-buns', True)
 def _():
     scalp(.60, .0, 1.06)
@@ -309,19 +336,40 @@ def _():
 @part('beard-moustache')
 def _():
     for s in (-1, 1): spike((s*.02, -1.10, -.17), (s*.44, -1.02, -.13), .085, .07, A, (0, -.02, -.07), ((0, .85), (.35, 1.1), (.72, .7)))
+def beard_mesh(outer, hole, thick, rows=6, comb=.028):
+    """A beard that runs all the way round the mouth, combed outwards from it. outer: its edge, once round."""
+    n = len(outer); cx, cz, rx, rt, rb = hole; V, F = [], []
+    for i, (x, z) in enumerate(outer):
+        t = math.atan2((z-cz)/.8, x-cx); hx, hz = cx + rx*cos(t), cz + (rt if sin(t) > 0 else rb)*sin(t)
+        for j in range(rows):
+            u = j/(rows-1); px, pz = hx+(x-hx)*u, hz+(z-hz)*u
+            full = min(1, sqrt((x-hx)**2+(z-hz)**2)/.42); lift = thick*full*sin(pi*min(1, .12+u*.88))**.6 + comb*full*(-1)**i*(.3 + 1.1*u if j else .3)
+            hang = 1.12 if pz > -.3 else 1.75; r2 = (px/1.10)**2 + (pz/hang)**2; V.append((px, -RY*sqrt(max(.10, 1-r2))-.05-lift, pz))
+    for i in range(n):
+        k = (i+1) % n
+        for j in range(rows-1): F += [(i*rows+j, k*rows+j, k*rows+j+1), (i*rows+j, k*rows+j+1, i*rows+j+1)]
+    o = mesh('beard', V, F, A); o.data.materials.append(A2)
+    for q in o.data.polygons: q.material_index = 1 if (q.index//(2*(rows-1))) % 2 else 0
+def smooth_line(P, n):
+    """n points along a soft curve through P."""
+    out_ = []
+    for i in range(n):
+        t = i/(n-1)*(len(P)-1); k = min(int(t), len(P)-2); f = t-k; p0, p1, p2, p3 = (P[max(0, min(len(P)-1, k+d))] for d in (-1, 0, 1, 2))
+        out_.append(tuple(.5*(2*p1[d] + (p2[d]-p0[d])*f + (2*p0[d]-5*p1[d]+4*p2[d]-p3[d])*f*f + (3*p1[d]-p0[d]-3*p2[d]+p3[d])*f**3) for d in (0, 1)))
+    return out_
+def around(top, low):
+    """Mirror the right half (top middle to the side, side to the bottom middle) into a whole edge."""
+    half = top + low[1:]; return half + [(-x, z) for x, z in half[::-1][1:-1]]
 @part('beard-full')
 def _():
-    n = 18; V, F = [], []
-    for i in range(n+1):
-        a = pi*i/n; c, q = -cos(a), sin(a); wob = .035*(-1)**i
-        ix, iz, ox, oz = .80*c, .12-.74*q**.75, 1.08*c, .14-1.20*q**.95-wob*q
-        mx, mz = (ix+ox)/2, (iz+oz)/2+.02
-        V += [(ix, fy(ix, iz)-.05, iz), (mx, fy(mx*.9, mz*.7)-.16*q-.05+wob, mz), (ox, -.30-.42*q, oz)]
-    for i in range(n): p = i*3; F += [(p+k, p+k+1, p+k+4, p+k+3) for k in range(2)]
-    mesh('beard', V, F, A)
-    for i in range(9): a = pi*(i+.5)/9; c, q = -cos(a), sin(a); spike((.94*c, -.62-.22*q, .02-.86*q), (1.10*c, -.60-.26*q, -.14-1.16*q), .17, .11, A if i % 2 else A2, (0, -.04, 0))
-    for s in (-1, 1): spike((s*.02, -1.10, -.17), (s*.58, -.98, -.24), .10, .08, A, (0, -.03, .05), ((0, .85), (.35, 1.1), (.72, .85)))
+    top = smooth_line([(0, -.20), (.22, -.14), (.48, -.13), (.70, -.06), (.84, .10), (.93, .30)], 13)
+    low = smooth_line([(.93, .30), (1.04, .10), (1.09, -.25), (1.02, -.62), (.80, -.98), (.44, -1.22), (0, -1.36)], 17)
+    beard_mesh(around(top, [(x, z - (.10 if i % 2 and i > 5 else 0)) for i, (x, z) in enumerate(low)]), (0, -.41, .345, .115, .15), .24, 7, .035)
 @part('beard-goatee')
+def _():
+    top = smooth_line([(0, -.225), (.20, -.17), (.40, -.19), (.52, -.32)], 8); low = smooth_line([(.52, -.32), (.54, -.52), (.46, -.80), (.26, -1.02), (0, -1.14)], 10)
+    beard_mesh(around(top, low), (0, -.41, .36, .115, .16), .12, 5, .018)
+@part('beard-tuft')
 def _():
     for x, z, w in ((-.15, -.98, .13), (.15, -.98, .13), (0, -1.16, .17)): spike((x, -.90, -.60), (x*.7, -.98, z), w, .11, A if x else A2)
 
@@ -380,6 +428,15 @@ def _():
     P = [(1.15*cos(a), .02, .10+1.05*sin(a)) for a in [pi*i/20 for i in range(21)]]; tube(P, .10, A, 6, flat=1.7); tube([(x*.93, y, .10+(z-.10)*.93) for x, y, z in P[3:-3]], .07, INKF, 6, flat=1.7)
     for s in (-1, 1): lathe([(.0, .18), (.20, .18), (.29, .10), (.32, -.02), (.30, -.06)], 12, A, place((s*1.16, -.06, -.02), (0, s*pi/2, 0)) ); lathe([(.31, .0), (.36, -.06), (.36, -.17), (.27, -.21)], 12, INKF, place((s*1.18, -.06, -.02), (0, s*pi/2, 0))); ball((s*1.27, -.40, -.02), (.05, .02, .13), B, 2)
     tube([(-1.22, -.30, -.16), (-1.18, -.72, -.34), (-.86, -1.05, -.48), (-.62, -1.12, -.48)], .035, INKF, 8, smooth=True); ball((-.56, -1.14, -.47), (.11, .08, .075), INKF, 2)
+@part('hat-retro', True)
+def _():
+    P = [(1.12*cos(a), .0, .06+1.09*sin(a)) for a in [pi*(.02+.96*i/28) for i in range(29)]]
+    for y in (-.05, .07): tube([(x, y+p*.0, z) for p, (x, _, z) in enumerate(P)], .024, STEEL, 8, smooth=True)
+    for s in (-1, 1):
+        box(.035, .075, .17, INKF, place((s*1.13, .0, .20)), .3); tube([(s*1.14, -.0, .20), (s*1.19, -.06, .02)], .028, STEEL, 8, smooth=True)
+        lathe([(.0, .13), (.19, .13), (.275, .08), (.29, .0), (.25, -.06)], 16, A, place((s*1.07, -.12, -.03), (0, s*pi/2, s*-.35)))
+        lathe([(.0, .165), (.10, .165), (.125, .13), (.125, .08)], 16, INKF, place((s*1.07, -.12, -.03), (0, s*pi/2, s*-.35)))
+    tube([(-1.12, -.16, -.26), (-1.13, -.2, -.52), (-1.05, -.2, -.80), (-1.10, -.2, -1.02)], .018, INKF, 8, smooth=True)
 @part('hat-horns', True)
 def _():
     for s in (-1, 1): tube([(s*.52, -.30, .74), (s*.70, -.34, .96), (s*.88, -.36, 1.16), (s*.94, -.36, 1.40), (s*.84, -.36, 1.66)], [.22, .20, .155, .10, .01], A, 7); tube([(s*.52, -.30, .74), (s*.585, -.315, .82)], [.25, .235], B, 7)
@@ -439,6 +496,19 @@ def _():
 def _():
     line([(-.50, -1.0, .52), (-.44, -1.05, .1), (-.40, -1.02, -.26)], .026, A)
     for z in (.45, -.08, -.20): x = -.44; line([(x-.09, -1.04, z+.02), (x+.10, -1.04, z-.02)], .02, A)
+
+@part('extra-piercing')
+def _():
+    ball((1.21, -.14, .10), (.045,)*3, AS, 3, smooth=True); ball((1.245, -.13, -.02), (.038,)*3, AS, 3, smooth=True)
+    tube([(1.14+.085*cos(a), -.17, -.27+.10*sin(a)) for a in [2*pi*i/20 for i in range(20)]], .026, AS, 8, True, True)
+@part('extra-nosering')
+def _():
+    tube([(.10+.058*cos(a), -1.17-.02*sin(a), -.115+.062*sin(a)) for a in [rad(150+i*15) for i in range(17)]], .02, AS, 8, smooth=True); ball((.05, -1.18, -.085), (.026,)*3, AS, 3, smooth=True)
+@part('extra-cigarette')
+def _():
+    a, d = Vector((.17, -1.06, ZC+.045)), Vector((.40, -.32, -.07)); at = lambda t: a + d*t
+    tube([at(0), at(.30)], .052, A, 12, smooth=True, flat=1); tube([at(.30), at(.33)], .054, B, 12); tube([at(.33), at(.92)], .052, WHITE, 12)
+    tube([at(.92), at(1.0)], .053, GREY, 9); ball(at(.985), (.045, .045, .045), CS, 2, .06)
 
 # ---- camera and lights
 cam = link(bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))); S.camera = cam
