@@ -18,7 +18,11 @@ const slots = {
   lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', soft: 'Soft smile', smirk: 'Smirk', teeth: 'Toothy smile', cheer: 'Happy smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
   hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', shortcurtains: 'Short curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
   beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', lightstache: 'Light moustache', lightbeard: 'Light beard', moustache: 'Pointy moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
-  hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns' } },
+  hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns',
+    patiala: 'Patiala Shahi', morni: 'Morni', wattan: 'Wattan Wali', amritsari: 'Amritsar Shahi', ukstyle: 'UK style', groom: 'Groom\'s pagg', printed: 'Printed pagg', parna: 'Parna', turla: 'Bhangra turla', dumalla: 'Dumalla',
+    safa: 'Rajasthani safa', pheta: 'Marathi pheta', mysore: 'Mysore peta', afghan: 'Afghan lungee', tuareg: 'Tuareg tagelmust', ottoman: 'Ottoman kavuk', gele: 'Yoruba gele' },
+    // a heading goes above each of these options
+    headings: { none: 'Hats', patiala: 'Punjabi turbans', safa: 'Turbans and wraps from elsewhere' } },
   extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', grills: 'Grills', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
 };
 const swatches = {
@@ -26,18 +30,29 @@ const swatches = {
   hair: ['#1c1820', '#4a2a1c', '#8a4f2a', '#d9a441', '#f4e3b0', '#c1432f', '#9a9aa8', '#ef6fa8', '#7c4dbd', '#2f8fd0', '#2fa37a', '#ffffff'],
   eyes: ['#16121f', '#5a3420', '#2f7fd0', '#2f9a55', '#8a4fd0', '#d23c3c', '#e8a020', '#6a7080'],
   lips: ['#d6365a', '#a3203c', '#f0708c', '#c46a4a', '#7a2f6a', '#1f1a28', '#2f7fd0', '#ff8a3c'],
-  hat: ['#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#6a4bc0', '#ef6fa8', '#26222e', '#f4efe6'],
+  hat: ['#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#6a4bc0', '#ef6fa8', '#26222e', '#f4efe6', '#ff8a1f', '#8f1d3c', '#1c2f6e', '#2f7d3f'],
   eyewear: ['#26222e', '#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#ef6fa8', '#8a4f2a', '#f4efe6'],
 };
+swatches.hatb = swatches.hatc = [...swatches.hat, '#ffffff', '#e8b32e'];
 const own = { // [main, second, third] for things that come in their own colours
   hat: { cap: ['#d8202c', '#ffd84d', '#ffffff'], beanie: ['#2f8f86', '#ffc83d', '#ffffff'], straw: ['#f3cf6e', '#d8202c', '#ffffff'], wizard: ['#5b45b0', '#ffd84d', '#ffffff'],
-    crown: ['#ffc52e', '#d8202c', '#2f7fe0'], headphones: ['#e0364a', '#5ff0d8', '#ffffff'], retro: ['#ff7a1a', '#ffffff', '#ffffff'], horns: ['#d8202c', '#5a1622', '#ffffff'] },
+    crown: ['#ffc52e', '#d8202c', '#2f7fe0'], headphones: ['#e0364a', '#5ff0d8', '#ffffff'], retro: ['#ff7a1a', '#ffffff', '#ffffff'], horns: ['#d8202c', '#5a1622', '#ffffff'],
+    patiala: ['#8f1d3c', '#ffb52e', '#ffffff'], morni: ['#12807c', '#ff7eb0', '#ffffff'], wattan: ['#f0e8d6', '#8f1d3c', '#ffffff'], turla: ['#ff8a1f', '#ffe07a', '#ffffff'], dumalla: ['#1f3f9e', '#ffffff', '#ffffff'],
+    amritsari: ['#1c2f6e', '#ff8a1f', '#ffffff'], ukstyle: ['#26222e', '#d8202c', '#ffffff'], groom: ['#e8487c', '#ffc83d', '#1f9e6f'], printed: ['#12807c', '#ffd45a', '#ff6f91'], parna: ['#e9e2d0', '#c4202e', '#ffffff'],
+    safa: ['#e8322f', '#ffb81f', '#e0408a'], pheta: ['#ff7a14', '#ffd45a', '#ffffff'], mysore: ['#f6efdf', '#e8b32e', '#c2183c'], afghan: ['#4a4d57', '#d9c39a', '#ffffff'], tuareg: ['#27449a', '#ffffff', '#ffffff'], ottoman: ['#f7f3ea', '#c4202e', '#1f9e6f'], gele: ['#8a2fa8', '#f2b632', '#ffffff'] },
   eyewear: { slim: ['#26222e', '#ffffff', '#ffffff'], square: ['#26222e', '#ffffff', '#ffffff'], round: ['#26222e', '#ffffff', '#ffffff'], shades: ['#26222e', '#ffffff', '#ffffff'], hearts: ['#ff5c8a', '#ffffff', '#e0205c'], goggles: ['#26222e', '#ff9f43', '#ffffff'], patch: ['#26222e', '#ffffff', '#ffffff'] },
   extras: { earrings: '#ffc52e', piercing: '#e4e8ee', nosering: '#e4e8ee', grills: '#ffc02e', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
 };
+/** What each colour of a hat is for, as the creator calls it. */
+const PAGG_COLOURS = ['Turban', 'Under-cloth'], hatColours = {
+  cap: ['Cap', 'Brim', 'Badge'], beanie: ['Beanie', 'Band'], headphones: ['Headset', 'Lights'], retro: ['Pads'], crown: ['Crown', 'Middle jewel', 'Side jewels'], straw: ['Hat', 'Ribbon'], wizard: ['Hat', 'Band and stars'], horns: ['Horns', 'Base'],
+  patiala: PAGG_COLOURS, morni: PAGG_COLOURS, wattan: PAGG_COLOURS, amritsari: PAGG_COLOURS, ukstyle: PAGG_COLOURS, groom: ['Turban', 'Gold and under-cloth', 'Jewel'], printed: ['Turban', 'Stripes', 'More stripes'],
+  parna: ['Cloth', 'Checks'], turla: ['Turban', 'Edges and under-cloth'], dumalla: ['Turban'],
+  safa: ['Cloth', 'Second colour', 'Third colour'], pheta: ['Turban', 'Borders'], mysore: ['Silk', 'Gold lace', 'Jewel'], afghan: ['Turban', 'Cap'], tuareg: ['Cloth'], ottoman: ['Turban', 'Cap', 'Jewel'], gele: ['Cloth', 'Edges'],
+};
 const plain = { skin: '#f3c4a0', hair: '#4a2a1c', eyes: '#16121f', lips: '#d6365a' };
 /** The colour a slot shows now: the picked one, or the one the option comes with. */
-const colourOf = (r, key) => r.colours[key] ?? plain[key] ?? own[key]?.[r[key]]?.[0] ?? '#26222e';
+const colourOf = (r, key) => r.colours[key] ?? { hatb: own.hat[r.hat]?.[1], hatc: own.hat[r.hat]?.[2] }[key] ?? plain[key] ?? own[key]?.[r[key]]?.[0] ?? '#26222e';
 
 const start = { style: '3d', face: 'round', ears: 'person', eyes: 'big', eyewear: 'none', nose: 'button', lips: 'smile', hair: 'spiky', beard: 'none', hat: 'none', extras: [], colours: {} };
 /** Fill gaps and drop anything this version doesn't know, so an old or edited recipe still shows. */
@@ -47,15 +62,21 @@ function tidy(r = {}) {
   for (const k in swatches) if (/^#[0-9a-f]{6}$/i.test(r.colours?.[k])) t.colours[k] = r.colours[k].toLowerCase();
   return t;
 }
+const TURBANS = Object.keys(slots.hat.options).slice(Object.keys(slots.hat.options).indexOf('patiala'));
 function random(style) {
   const pick = (a) => a[Math.random() * a.length | 0], r = { style, extras: [], colours: {} };
   for (const s in slots) if (s !== 'extras') r[s] = pick(Object.keys(slots[s].options));
+  if (TURBANS.includes(r.hat) && Math.random() < 0.4) r.hat = pick(Object.keys(slots.hat.options).filter((x) => !TURBANS.includes(x)));
   // Dice alone cover every face in stuff, so leave some slots empty more often.
   for (const [s, k] of [['eyewear', 0.5], ['hat', 0.4], ['beard', 0.6]]) if (Math.random() < k) r[s] = 'none';
   for (const s of ['nose']) if (Math.random() < 0.6 || r[s] === 'none') r[s] = 'button';
   if (r.ears === 'none') r.ears = 'person';
   if (['cat', 'bear', 'bunny'].includes(r.ears) && Math.random() < 0.7) r.nose = 'snout';
   for (const x in slots.extras.options) if (Math.random() < 0.12) r.extras.push(x);
+  if (TURBANS.includes(r.hat)) {
+    // Turbans matter to people (for Sikhs they are an article of faith), so chance never pairs one with a joke or a ciggy.
+    r.ears = 'person'; r.nose = 'button'; r.extras = r.extras.filter((x) => x !== 'cigarette');
+  }
   for (const k of ['skin', 'hair', 'eyes', 'lips']) r.colours[k] = pick(swatches[k]);
   if (Math.random() < 0.6) r.colours.skin = pick(swatches.skin.slice(0, 6));
   if (Math.random() < 0.6) r.colours.eyes = swatches.eyes[0];
@@ -76,7 +97,8 @@ const withGrills = (r) => (TOOTHY.includes(r.lips) ? r : { ...r, lips: 'teeth' }
 const GROWN = ['stubble', 'lightstache', 'lightbeard']; // short hair that is drawn onto the face itself
 const BANDS = ['headphones', 'retro']; // these sit around the ears and don't bob like a hat
 const TOP_EARS = ['cat', 'bear', 'bunny'];
-const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436 }; // hair above this is inside the hat
+const COVERS_EARS = ['patiala', 'morni', 'wattan', 'amritsari', 'ukstyle', 'groom', 'printed', 'turla'];
+const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436, ...Object.fromEntries(TURBANS.map((t) => [t, 478])) }; // hair above this is inside the hat
 function layers(r) {
   const jaw = (m) => (m === 'rest' && r.lips === 'cheer' ? 1 : JAW[m]), grills = r.extras.includes('grills') ? own.extras.grills : undefined;
   const c = (key) => colourOf(r, key), skin = c('skin'), hair = c('hair'), line = HAT_LINE[r.hat];
@@ -85,9 +107,9 @@ function layers(r) {
   const curls = r.hair === 'curly' && line, style = curls ? 'curlhat' : r.hair, cut = curls ? undefined : line;
   const add = (name, colours, more) => { if (!name.endsWith('-none')) out.push({ name, colours, ...more }); };
   const ears = () => add(`ears-${r.ears}`, [skin, mix(skin, '#ff7f8f', 0.6)], { split: true, ears: true });
-  const worn = (slot) => { const o = own[slot][r[slot]] ?? []; return [c(slot), o[1], o[2]]; };
+  const worn = (slot) => { const o = own[slot][r[slot]] ?? []; return slot === 'hat' ? [c('hat'), c('hatb'), c('hatc')] : [c(slot), o[1], o[2]]; };
   add(`hairback-${style}`, [hair, tie], { group: 'hairback', cut });
-  if (!TOP_EARS.includes(r.ears)) ears();
+  if (!TOP_EARS.includes(r.ears) && !(r.ears === 'person' && COVERS_EARS.includes(r.hat))) ears();
   out.push({ colours: [skin], mouths: (m) => `face-${r.face}-${jaw(m)}`, face: true });
   out.push({ shadow: true });
   add(`hairside-${r.hair}`, [hair, skin], { cut });
@@ -103,7 +125,7 @@ function layers(r) {
   add(`eyes-${r.eyes}`, [c('eyes')], { eye: 'open', inner: true });
   add('eyes-shut', [c('eyes')], { eye: 'shut', inner: true });
   add(r.eyes === 'fierce' ? 'brow-fierce' : 'brow-soft', [hair], { group: 'brow', inner: true });
-  add(`hair-${style}`, [hair, tie], { cut, shade: true });
+  if (!TURBANS.includes(r.hat)) add(`hair-${style}`, [hair, tie], { cut, shade: true }); // a turban holds all the hair at the front
   if (TOP_EARS.includes(r.ears) && !line) ears();
   if (r.extras.includes('piercing') && r.ears !== 'none') add('extra-piercing', [own.extras.piercing], { group: 'earrings', shift: EAR_RINGS[r.ears] });
   if (r.extras.includes('earrings')) add('extra-earrings', [own.extras.earrings], { group: 'earrings' });
@@ -253,5 +275,5 @@ function entry(recipe, { motion = 'bounce', still = false } = {}) {
     },
   };
 }
-Object.assign(Doods, { grownKinds: GROWN, slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, withGrills, mix });
+Object.assign(Doods, { grownKinds: GROWN, slots, swatches, hatColours, colourOf, tidy, randomLook: random, lookEntry: entry, withGrills, mix });
 })();

@@ -77,6 +77,64 @@ const frames = (a, w, h, corner, thick) => {
   const lens = (more) => `<rect x="${68 - w}" y="${8 - h}" width="${w * 2}" height="${h * 2}" rx="${corner}" ${more}/>`, arm = `M${68 + w} ${8 - h * 0.45}L176 -8`, bridge = `M${w - 68} ${4 - h * 0.3}Q0 ${-6 - h * 0.3} ${68 - w} ${4 - h * 0.3}`;
   return both(lens(`fill="#fff" fill-opacity=".1" stroke-width="${thick + 11}"`) + lens(`fill="none" stroke="${a}" stroke-width="${thick}"`) + l(arm, thick + 9) + l(arm, thick - 1, a) + gloss(`M${80 - w} ${20 - h}L${94 - w} ${20 - h}`, 6)) + l(bridge, thick + 9) + l(bridge, thick - 1, a);
 };
+/* Turbans: cloth wound round the head. A dome from one ear over the top to the other, with its folds drawn on. */
+const TURBAN = { w: 204, y: -14, top: -366, out: 40, peak: -128, n: 7, round: 0, slant: 0 };
+const side = ({ w, y, top, out }, t) => { // a point on the right edge: 0 is above the ear, 1 the top
+  const u = 1 - t, at = (a, b, c, d) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d;
+  return [at(w, w + out, w, 0), at(y, y + (top - y) * 0.4, top, top)];
+};
+/** One fold: up from the left to c over the forehead and down to the right. round: 0 meets in a point, 1 is a soft curve. */
+const fold = ([lx, ly], c, [rx, ry], round) => {
+  const via = (x, y) => `${x * (0.5 + 0.12 * round)} ${(y + c) / 2 * (1 - round) + c * round - 10 * (1 - round)}`;
+  return `${lx} ${ly}Q${via(lx, ly)} 0 ${c}Q${via(rx, ry)} ${rx} ${ry}`;
+};
+const wound = (a, more = {}) => {
+  const o = { ...TURBAN, ...more }, { w, y, top, out, peak, n, round, slant, line } = o, up = y + (top - y) * 0.4;
+  let lines = '';
+  for (let i = 1; i <= n; i++) {
+    const t = i / (n + 1), at = 0.78 * t ** 1.5, [lx, ly] = side(o, Math.max(0.02, at + slant)), [rx, ry] = side(o, Math.max(0.02, at - slant)); // close together at the ear, open at the front
+    lines += 'M' + fold([-lx, ly], peak + (top - peak) * t, [rx, ry], round);
+  }
+  return p(`M${-w} ${y}C${-w - out} ${up} ${-w} ${top} 0 ${top}C${w} ${top} ${w + out} ${up} ${w} ${y}L${fold([w, y], peak, [-w, y], round)}Z`, a) + l(lines, 7, line ?? (hexLight(a) ? shade(a, 0.4) : light(a, 0.28)));
+};
+/** The cloth underneath, which shows as a small triangle over the forehead. */
+const under = (b, peak = -118) => p(`M-196 -20L0 ${peak - 40}L196 -20L160 -40Q80 -92 0 ${peak + 18}Q-80 -92 -160 -40Z`, b, 'stroke-width="8"');
+/* The Punjabi turban, the same shape as Pagg in art/parts.py: folds fan out from a knot high on the forehead and bend down to the ears. */
+const PAGG = { w: 1.44, up: 1.14, down: 1.42, zc: 0.72, knot: 1.4, tip: -54, last: 36, bow: 0.17, full: 2.35, low: 2.1, left: 11, right: 8, wrinkled: false, bothPressed: false };
+const DEG = Math.PI / 180, UNIT = 187; // UNIT: how many points on the sheet one step in art/parts.py is
+const paggCurve = (o, s) => { // where a fold starts, bends and ends. s as in Pagg.at
+  const f = Math.min(1, s / 0.72), g = Math.max(0, (s - 0.72) / 0.28), th = g ? o.last + (90 - o.last) * g : o.tip + (o.last - o.tip) * f ** 0.85, [x1, z1] = paggRim(o, th), z0 = o.knot;
+  const a = Math.atan2(z1 - z0, x1) + DEG * o.bow * 160 * (g ? 0.9 * (1 - g) : 0.25 + 0.75 * Math.sin(Math.PI * f / 1.5)), reach = 0.55 * Math.hypot(x1, z1 - z0);
+  return [[0, z0], [reach * Math.cos(a), z0 + reach * Math.sin(a)], [x1, z1]];
+};
+const paggRim = (o, th) => { const c = Math.cos(th * DEG), q = Math.sin(th * DEG), e = 2 / (q > 0 ? o.full : o.low); return [o.w * Math.abs(c) ** e, o.zc + (q > 0 ? o.up : -o.down) * Math.abs(q) ** e]; };
+const spot = ([x, z], k = 1) => `${(k * x * UNIT).toFixed(1)} ${(4 - z * UNIT).toFixed(1)}`;
+const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** Part of a fold, from t = a to t = b. */
+const stretch = ([p0, p1, p2], a, b, k) => { const on = (t, u) => between(between(p0, p1, t), between(p1, p2, t), u); return `M${spot(on(a, a), k)}Q${spot(on(a, b), k)} ${spot(on(b, b), k)}`; };
+const pagg = (a, b, more = {}, print = '') => {
+  const o = { ...PAGG, ...more }, edge = paggCurve(o, 0), line = print ? INK : hexLight(a) ? shade(a, 0.42) : light(a, 0.3), rim = Array.from({ length: 49 }, (_, i) => paggRim(o, o.tip + (90 - o.tip) * i / 48)), id = `doods-pagg-${++lens}`;
+  const shape = `M${spot(edge[0])}Q${spot(edge[1])} ${spot(edge[2])}L${rim.map((q) => spot(q)).join('L')}L${rim.toReversed().map((q) => spot(q, -1)).join('L')}Q${spot(edge[1], -1)} ${spot(edge[0])}Z`;
+  const folds = (n, k, soft) => Array.from({ length: n }, (_, i) => stretch(paggCurve(o, 0.72 * (i + 1) / n), 0.06 + (i % 2) * 0.05, soft && !o.wrinkled ? 0.34 + 0.24 * ((i * 7) % 5) / 4 : o.wrinkled ? [1, 0.72, 0.95, 0.6][i % 4] : 1, k)).join('');
+  const top = paggRim(o, 90)[1], gathers = [-0.13, -0.05, 0.05, 0.13].map((x) => `M${spot([x * 0.25, o.knot + 0.05])}L${spot([x, top - 0.05])}`).join('');
+  const low = Math.min(0.84, o.knot - 0.5), half = [0.3, 0.4, 0.5, 0.6].map((t) => between(between(edge[0], edge[1], t), between(edge[1], edge[2], t), t)).find((q) => q[1] < low + 0.1)?.[0] ?? 0.3;
+  return p(`M${spot([0, o.knot])}L${spot([half + 0.1, low])}L${spot([half + 0.1, low], -1)}Z`, b, 'stroke-width="8"') + p(shape, a) +
+    (print && `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${print}</g>${p(shape, 'none')}`) +
+    l(folds(o.right, 1, o.wrinkled), o.wrinkled ? 5 : 7, line) + l(folds(o.left, -1, !o.bothPressed), o.wrinkled || !o.bothPressed ? 5 : 7, line) + l(gathers, 5, line) + e(0, 4 - o.knot * UNIT, 10, 14, a, 'stroke-width="7"') + gloss(stretch(paggCurve(o, 0.62), 0.84, 0.97, -1));
+};
+/** Loose, uneven turns that sit round and low. */
+const loosely = (a) => p('M-204 -12C-232 -30 -236 -70 -222 -88C-242 -112 -236 -158 -212 -172C-220 -214 -186 -252 -146 -254C-104 -300 104 -304 150 -256C192 -250 222 -210 210 -172C240 -152 240 -112 220 -90C238 -66 230 -28 204 -12C190 -52 150 -100 60 -104C10 -98 -30 -110 -70 -102C-150 -94 -190 -52 -204 -12Z', a) +
+  l('M-222 -88C-150 -156 -40 -140 40 -158C110 -170 180 -150 214 -128M-212 -172C-120 -214 -30 -188 60 -208C120 -218 180 -200 206 -178M-146 -254C-60 -230 60 -262 150 -248M218 -90C160 -130 90 -132 20 -126M-190 -130C-150 -150 -110 -150 -80 -164M60 -180C100 -178 130 -190 160 -182M-60 -226C-20 -220 20 -230 60 -232', 7, hexLight(a) ? shade(a, 0.4) : light(a, 0.28)) + gloss('M-186 -190Q-176 -220 -150 -230');
+/** A starched, pleated fan with a coloured edge. */
+const fan = (x, y, r, spread, lean, a, b, n = 9) => {
+  const at = (i, k) => { const q = Math.PI / 180 * (lean + spread * (i / n - 0.5)); return `${(x + Math.sin(q) * r * k).toFixed(1)} ${(y - Math.cos(q) * r * k).toFixed(1)}`; };
+  const row = (k, back) => Array.from({ length: n + 1 }, (_, i) => at(back ? n - i : i, k * (i % 2 ? 1 : 0.96))).join('L');
+  return p(`M${x} ${y}L${row(1)}Z`, a) + p(`M${row(1)}L${row(0.8, true)}Z`, b, 'stroke-width="7"') + l(Array.from({ length: n - 1 }, (_, i) => `M${at(i + 1, 0.3)}L${at(i + 1, 0.76)}`).join(''), 6, shade(a, 0.35));
+};
+/** The loose end, hanging down behind. k: 1 on the right, -1 on the left. */
+const loose = (k, a, b, end = 150) => `<g transform="scale(${k} 1)">${p(`M150 -110C198 -90 212 -20 204 ${end}L266 ${end - 6}C270 -30 250 -130 200 -170Z`, a) + p(`M204 ${end - 22}L266 ${end - 28}L266 ${end}L204 ${end + 6}Z`, b, 'stroke-width="8"') + l(`M206 -112C240 -70 242 0 237 ${end - 40}`, 7, shade(a, 0.35))}</g>`;
+const sparkle = () => gloss('M-196 -150Q-180 -206 -138 -240');
+
 const parts = {
   'ears-person': ([a]) => both(e(184, 8, 31, 42, a) + l('M178 -6Q196 -10 194 12', 7, shade(a, 0.45))),
   'ears-pointy': ([a]) => both(p('M160 -30C210 -40 262 -62 300 -92C292 -30 240 34 166 48Z', a) + l('M186 0C214 -8 240 -26 262 -52', 8, shade(a, 0.4))),
@@ -128,6 +186,47 @@ const parts = {
   'hat-headphones': ([a, b]) => l('M-192 0C-206 -262 206 -262 192 0', 38) + `<g class="nh">${l('M-192 0C-206 -262 206 -262 192 0', 21, a)}</g>` + both(`<rect x="160" y="-52" width="66" height="118" rx="30" fill="${a}"/>` + `<rect x="150" y="-42" width="24" height="98" rx="12" fill="${INK}"/>` + e(208, 6, 8, 20, b, n)) + l('M-196 62C-190 118 -150 142 -92 140', 12) + e(-86, 139, 21, 15, INK),
   'hat-retro': ([a]) => l('M-190 -8C-200 -258 200 -258 190 -8', 19) + `<g class="nh">${l('M-190 -8C-200 -258 200 -258 190 -8', 7, '#cfd5de')}</g>` + l('M-196 40C-200 90 -182 110 -190 160', 8) + both(`<rect x="180" y="-62" width="20" height="44" rx="6" fill="${INK}"/>` + e(192, 6, 32, 48, a) + e(204, 6, 13, 24, INK, n) + e(204, 6, 6, 13, '#cfd5de', n)) + [-1, 1].map((k) => gloss(`M${k * 192 - 18} -8Q${k * 192 - 18} -22 ${k * 192 - 10} -30`, 7)).join(''),
   'hat-horns': ([a, b]) => both(p('M52 -150C80 -196 140 -210 150 -308C200 -240 196 -150 126 -104C100 -112 70 -128 52 -150Z', a) + p('M52 -150C64 -170 76 -180 92 -190C112 -166 134 -148 156 -140C148 -124 138 -112 126 -104C100 -112 70 -128 52 -150Z', b, 'stroke-width="8"') + gloss('M158 -258Q160 -226 150 -206', 8)),
+  'hat-patiala': ([a, b]) => pagg(a, b),
+  'hat-morni': ([a, b]) => pagg(a, b, { w: 1.52, up: 0.9, down: 1.7, zc: 1.02, knot: 1.46, tip: -56, last: 40, full: 3.1, low: 1.75, bow: 0.16, right: 6, left: 9 }),
+  'hat-wattan': ([a, b]) => pagg(a, b, { w: 1.4, up: 1.2, zc: 0.7, knot: 1.36, full: 2.1, bow: 0.19, last: 50, right: 15, left: 15, wrinkled: true }),
+  'hat-amritsari': ([a, b]) => pagg(a, b, { w: 1.5, up: 1.02, knot: 1.32, bow: 0.15, full: 2.7, right: 5, left: 5, bothPressed: true }),
+  'hat-ukstyle': ([a, b]) => pagg(a, b, { w: 1.24, up: 1.02, down: 1.3, zc: 0.66, knot: 1.26, bow: 0.15, right: 7, left: 9 }),
+  'hat-groom': ([a, b, c]) => {
+    const pearls = both(Array.from({ length: 11 }, (_, i) => { const t = (i + 1) / 11.5, [q0, q1, q2] = paggCurve(PAGG, 0.33), [x, y] = spot(between(between(q0, q1, t), between(q1, q2, t), t)).split(' '); return e(x, y, 8, 8, '#fff', 'stroke-width="5"'); }).join(''));
+    return pagg(a, b) + pearls + `<g transform="translate(0 -72)">${both(p('M8 -240C22 -280 40 -306 62 -322C60 -288 44 -256 20 -232Z', b, 'stroke-width="8"')) + p('M-14 -244C-20 -290 -8 -326 4 -350C18 -322 24 -290 14 -244Z', '#fff', 'stroke-width="8"') + e(0, -212, 32, 38, b) + e(0, -212, 16, 21, c, 'stroke-width="6"')}</g>`;
+  },
+  'hat-printed': ([a, b, c]) => pagg(a, b, {}, [[70, b], [96, c], [170, b], [196, c], [262, b], [288, c]].map(([q, f]) => l(`M${-q} 60C${-q} ${-262 - q * 0.55} ${q} ${-262 - q * 0.55} ${q} 60`, 17, f)).join('')),
+  'hat-parna': ([a, b]) => {
+    const id = `doods-parna-${++lens}`, shape = 'M-200 -14C-234 -90 -216 -200 -130 -246C-80 -272 -30 -270 0 -286C40 -272 90 -270 136 -244C216 -200 234 -90 200 -14C150 -84 80 -104 0 -104C-80 -104 -150 -84 -200 -14Z';
+    const check = [-160, -80, 0, 80, 160].map((x) => l(`M${x * 1.25} 0Q${x * 1.3} -150 ${x * 0.4} -300`, 13, b)).join('');
+    return p('M186 -60C240 -70 268 -20 262 60L212 66C216 20 206 -10 180 -24Z', a) + p('M213 42L263 36L262 60L212 66Z', b, 'stroke-width="7"') + p(shape, a) + `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${check}</g>` + p(shape, 'none') +
+      l('M-216 -84C-140 -150 60 -170 216 -96M-210 -150C-90 -220 90 -214 206 -156M-160 -222C-60 -262 60 -250 156 -226', 8) + e(196, -62, 26, 24, a) + gloss('M-188 -170Q-178 -200 -150 -218');
+  },
+  'hat-turla': ([a, b]) => loose(-1, shade(a, 0.12), b) + fan(30, -290, 180, 104, 10, a, b, 11) + pagg(a, b, { w: 1.38, up: 1.04 }),
+  'hat-dumalla': ([a]) => {
+    const o = { w: 204, y: -14, top: -386, out: 46, peak: -106, n: 0, round: 0.7 }, c = hexLight(a) ? shade(a, 0.4) : light(a, 0.28), at = (t, k) => { const [x, y] = side(o, t); return `${k * x} ${y}`; };
+    const turns = [0.12, 0.26, 0.4, 0.54, 0.68].map((t, i) => { const k = i % 2 ? 1 : -1, y = side(o, t + 0.05)[1]; return `M${at(t, k)}Q0 ${y - 74} ${at(t + 0.12, -k)}`; }).join('');
+    return wound(a, o) + l(turns, 7, c) + l('M-218 -210Q0 -150 218 -210', 23) + l('M-218 -210Q0 -150 218 -210', 11, '#d5dae2') + gloss('M-190 -250Q-176 -310 -136 -350');
+  },
+  'hat-safa': ([a, b, c]) => {
+    const id = `doods-safa-${++lens}`, shape = 'M-206 -10C-246 -26 -254 -70 -232 -94C-258 -118 -252 -168 -222 -180C-232 -222 -196 -258 -152 -256C-100 -304 100 -304 152 -256C196 -258 232 -222 222 -180C252 -168 258 -118 232 -94C254 -70 246 -26 206 -10C180 -66 90 -106 0 -106C-90 -106 -180 -66 -206 -10Z';
+    const waves = Array.from({ length: 13 }, (_, i) => p(`M${-420 + i * 62} 20L${-250 + i * 62} -320h31L${-389 + i * 62} 20Z`, i % 2 ? b : c, n)).join('');
+    return loose(1, a, b, 160) + p(shape, a) + `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${waves}</g>` + p(shape, 'none') + l('M-232 -94C-160 -160 -70 -172 0 -172C70 -172 160 -160 232 -94M-222 -180C-150 -224 -70 -232 0 -232C70 -232 150 -224 222 -180', 9) + gloss('M-200 -196Q-190 -226 -164 -234');
+  },
+  'hat-pheta': ([a, b]) => loose(1, shade(a, 0.12), b, 90) + fan(-80, -254, 138, 84, -14, a, b, 9) + wound(a, { round: 0.8, top: -290, slant: 0.06, n: 5 }) + [[0.02, -104], [0.4, -200]].map(([t, c]) => { const o = { ...TURBAN, top: -286, w: 206 }, [lx, ly] = side(o, t + 0.06), [rx, ry] = side(o, Math.max(0, t - 0.06)), d = `M${fold([-lx, ly], c, [rx, ry], 0.8)}`; return l(d, 21) + l(d, 10, b); }).join('') + gloss('M-198 -130Q-190 -170 -170 -196'),
+  'hat-mysore': ([a, b, c]) => wound(a, { round: 0.8, top: -286, n: 4 }) + ['M-214 -60Q-60 -176 224 -170', 'M214 -60Q60 -176 -224 -170'].map((d) => l(d, 23) + l(d, 12, b)).join('') + p('M-4 -180C-20 -216 -2 -254 16 -282C28 -250 26 -214 8 -180Z', b) + e(0, -146, 36, 42, b) + e(0, -146, 19, 25, c, 'stroke-width="6"') + gloss('M-186 -186Q-168 -220 -140 -238'),
+  'hat-tuareg': ([a]) => {
+    const c = hexLight(a) ? shade(a, 0.4) : light(a, 0.28);
+    return p('M-232 -70C-248 70 -170 214 0 214C170 214 248 70 232 -70L186 -40C190 70 130 156 0 158C-130 156 -190 70 -186 -40Z', a) + l('M-208 -20C-210 90 -140 184 0 186C140 184 210 90 208 -20', 7, c) + loosely(a);
+  },
+  'hat-afghan': ([a, b]) => {
+    const c = hexLight(a) ? shade(a, 0.4) : light(a, 0.28);
+    return loose(1, shade(a, 0.12), shade(a, 0.12), 170) + p('M-130 -190C-130 -268 -60 -282 0 -282C60 -282 130 -268 130 -190Z', b) + l('M-60 -270Q-74 -244 -72 -222M0 -276V-222M60 -270Q74 -244 72 -222', 6, shade(b, 0.35)) +
+      p('M-206 -12C-262 -30 -274 -84 -244 -112C-268 -160 -230 -206 -176 -204C-120 -250 110 -256 168 -214C236 -218 274 -166 246 -122C276 -84 256 -26 206 -12C186 -66 90 -106 0 -104C-90 -106 -186 -66 -206 -12Z', a) + l('M-244 -112C-160 -170 -60 -140 40 -164C120 -180 200 -160 238 -128M-176 -204C-110 -176 -20 -204 60 -196C110 -192 150 -200 168 -214M240 -100C180 -146 100 -140 20 -126M-190 -80C-150 -112 -110 -120 -70 -124', 7, c) + gloss('M-222 -152Q-212 -176 -184 -182');
+  },
+  'hat-ottoman': ([a, b, c]) => p('M-86 -250L-54 -362C-42 -390 42 -390 54 -362L86 -250Z', b) + l('M-18 -372L-28 -300M22 -372L34 -300', 7, shade(b, 0.35)) + p('M-178 -84C-262 -110 -290 -190 -240 -242C-190 -290 190 -290 240 -242C290 -190 262 -110 178 -84C90 -124 -90 -124 -178 -84Z', a) +
+    l('M-150 -98C-196 -150 -190 -220 -140 -266M-92 -112C-116 -170 -110 -230 -76 -274M92 -112C116 -170 110 -230 76 -274M150 -98C196 -150 190 -220 140 -266M-34 -116C-44 -170 -40 -230 -26 -276M34 -116C44 -170 40 -230 26 -276', 7, shade(a, 0.3)) + p('M-8 -180C-36 -240 -22 -310 18 -348C38 -300 36 -230 10 -180Z', '#fff') + e(0, -160, 25, 29, c),
+  'hat-gele': ([a, b]) => fan(20, -130, 246, 84, 40, a, b, 11) + fan(-20, -130, 226, 80, -40, a, b, 11) + fan(8, -140, 212, 104, 4, a, a, 11) + wound(a, { round: 0.8, top: -232, slant: 0.05, n: 3 }) + l(`M${fold([-206, -24], -110, [206, -14], 0.8)}`, 21) + l(`M${fold([-206, -24], -110, [206, -14], 0.8)}`, 10, b),
   'eyewear-round': ([a]) => both(e(68, 8, 54, 54, '#fff', 'fill-opacity=".22" stroke-width="22"') + e(68, 8, 54, 54, 'none', `stroke="${a}" stroke-width="10"`) + l('M122 2L176 -8', 19) + l('M122 2L174 -8', 9, a) + gloss('M40 -8Q46 -24 60 -28', 8)) + l('M-16 -2Q0 -12 16 -2', 19) + l('M-17 -2Q0 -11 17 -2', 9, a),
   'eyewear-slim': ([a]) => frames(a, 54, 25, 9, 7),
   'eyewear-square': ([a]) => frames(a, 53, 47, 14, 10),

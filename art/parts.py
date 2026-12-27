@@ -542,6 +542,220 @@ def _():
 def _():
     for s in (-1, 1): tube([(s*.52, -.30, .74), (s*.70, -.34, .96), (s*.88, -.36, 1.16), (s*.94, -.36, 1.40), (s*.84, -.36, 1.66)], [.22, .20, .155, .10, .01], A, 7); tube([(s*.52, -.30, .74), (s*.585, -.315, .82)], [.25, .235], B, 7)
 
+# ---- turbans: cloth bands laid round the head, one over the other
+def band(pts, outs, h, th, m, taper=None, stripe=None, shear=0):
+    """A folded strip of cloth. pts: its middle, outs: which way faces out, h: half height, th: half thickness. stripe: colours in turn along it."""
+    V, F, n = [], [], len(pts); sec = ((-1, .15), (-.72, .9), (.0, 1.15), (.72, .9), (1, .15), (0, -.8)); k = len(sec); last = Vector((0, 0, 1))
+    for i in range(n):
+        p, o = Vector(pts[i]), Vector(outs[i]).normalized(); t = (Vector(pts[min(i+1, n-1)])-Vector(pts[max(i-1, 0)])).normalized(); up = t.cross(o).normalized()
+        if up.dot(last) < 0: up = -up
+        last = up; s = taper[i] if taper else 1; V += [p + up*u*h*s + o*v*th + t*u*shear for u, v in sec]
+    F = [(i*k+j, i*k+(j+1) % k, i*k+k+(j+1) % k, i*k+k+j) for i in range(n-1) for j in range(k)] + [tuple(range(k)), tuple(range((n-1)*k, n*k))]
+    o = mesh('band', V, F, m)
+    if stripe:
+        for x in stripe: o.data.materials.append(x)
+        for q in o.data.polygons: q.material_index = 1 + (q.index//k // 2) % len(stripe)
+    return o
+def rise(u, side, peak, p, skew=0, left=None): s = left if left is not None and u < 0 else side; return s + (peak-s)*(1-abs(u)**p) + skew*u
+def wrap(side, peak, w, d, h, th, m, p=2., skew=0, n=16, wob=0, reach=1.75, left=None, stripe=None, shear=0):
+    """From behind one ear, over the forehead (peak) and back behind the other. p: 1 is a sharp point, 2+ is round. left: its height on the other side."""
+    P, O = [], []
+    for i in range(n+1):
+        u = -1 + 2*i/n; a = u*reach; z = rise(u, side, peak, p, skew, left) + (random.uniform(-wob, wob) if wob else 0); g = 1 + (random.uniform(-wob, wob)*.5 if wob else 0)
+        P.append((w*g*sin(a), .04-d*g*cos(a), z)); O.append((sin(a)/w, -cos(a)/d, .30))
+    return band(P, O, h, th, m, None, stripe, shear)
+def crown(loc, scale, m, sub=3, jit=.008): # rounded on top, nearly flat below, so it never hangs over the face
+    random.seed(3); return ball(loc, scale, m, sub, jit, shape=lambda c: (c.x, c.y, c.z if c.z > 0 else c.z*.12))
+def liner(side, peak, m, p=2., skew=0, left=None, r=1.045, n=40, rows=7):
+    """The cloth that hugs the head under the first turn, so no gap shows above the ears."""
+    V = []
+    for k in range(n):
+        a = -pi + 2*pi*k/n; z0 = rise(max(-1, min(1, a/1.75)), side, peak, p, skew, left)/(RZ*r)
+        for q in range(rows): t = math.asin(max(-.9, min(.95, z0))); t += (pi/2-.02-t)*q/(rows-1); V.append((RX*r*cos(t)*sin(a), .02-RY*r*cos(t)*cos(a), .02+RZ*r*sin(t)))
+    return mesh('liner', V, [(k*rows+q, (k+1) % n*rows+q, (k+1) % n*rows+q+1, k*rows+q+1) for k in range(n) for q in range(rows-1)], m)
+def fan(at, r, spread, m, edge_, n=15, lean=0, y=.1, pleat=.07, inner=.12):
+    """A starched, pleated fan that stands up from at."""
+    V, F = [], []
+    for i in range(n+1):
+        a = rad(lean) + rad(spread)*(i/n-.5); q = -pleat if i % 2 else pleat; R = r*(1-.10*abs(i/n-.5)**2*4)
+        for f in (inner, .86, 1): V.append((at[0]+sin(a)*R*f, y+q*f, at[1]+cos(a)*R*f))
+    o = mesh('fan', V, [(i*3+j, i*3+3+j, i*3+4+j, i*3+1+j) for i in range(n) for j in range(2)], m); o.data.materials.append(edge_)
+    for q in o.data.polygons: q.material_index = q.index % 2
+    o.modifiers.new('s', 'SOLIDIFY').thickness = .035
+def tail(P, w, m, edge_=None): # a loose end hanging down behind
+    pts = list(zip(*[[v for _, v in smooth_line([(k, c[d]) for k, c in enumerate(P)], 9)] for d in range(3)]))
+    band(pts, [(.2, -1, 0)]*9, w, .05, m, [.7, .8, .9, .95, 1, 1.03, 1.06, 1.1, 1.12])
+    if edge_: x, y, z = pts[-1]; box(w*1.14, .07, .06, edge_, place((x, y-.01, z+.02), (0, 0, 0)), .2)
+
+class Dome: # the shape a tied turban makes: full at the temples, closing over the top, pushed out at the front into the nok
+    def __init__(self, w=1.15, d=1.12, z0=.45, H=1.55, nok=.10, full=2.3): self.__dict__.update(w=w, d=d, z0=z0, H=H, nok=nok, full=full)
+    def at(self, a, z):
+        k = max(.0, 1-max(0, (z-self.z0)/self.H)**self.full)**.5; f = self.nok*max(0, 1-abs(a)/1.1)**2*min(1, k*1.6)
+        return Vector((self.w*k*sin(a), .06-(self.d*k+f)*cos(a), z))
+    def out(self, a, z):
+        e = .01; u = self.at(a+e, z)-self.at(a-e, z); v = self.at(a, z+e)-self.at(a, z-e); return u.cross(v).normalized() if u.length*v.length > 1e-9 else Vector((0, 0, 1))
+def larr(D, line, h, th, m, m2, n=20, reach=1.72, span=(-1, 1), stripe=None):
+    """One pressed fold. line(u): how high its lower edge runs, h(u): how tall it is. The lower edge stands proud, the upper one goes under the next fold."""
+    V, F = [], []; us = sorted({span[0]+(span[1]-span[0])*i/n for i in range(n+1)} | ({0} if span[0] < 0 < span[1] else set())); k = 5
+    for u in us:
+        a, z = u*reach, line(u)
+        for f, t in ((.10, -.02), (0, th*.55), (.05, th), (.55, th*.62), (1, .0)): q = z+h(u)*f; V.append(D.at(a, q)+D.out(a, q)*t)
+    F = [(i*k+j, i*k+k+j, i*k+k+j+1, i*k+j+1) for i in range(len(us)-1) for j in range(k-1)]
+    o = mesh('larr', V, F, m); o.data.materials.append(m2)
+    for x in stripe or (): o.data.materials.append(x)
+    for q in o.data.polygons:
+        i, j = divmod(q.index, k-1); q.material_index = 1 if j < 2 else 2+(i//2) % len(stripe) if stripe else 0
+    return o
+def filled(D, m, low=.75, r=.985): # what is under the folds, and the cloth on top
+    V = []; N, R = 32, 12
+    for j in range(R):
+        z = low+(D.z0+D.H*.998-low)*(1-(1-j/(R-1))**1.6)
+        for k in range(N): a = -pi+2*pi*k/N; q = D.at(a, z); V.append((q.x*r, .06+(q.y-.06)*r, z))
+    return mesh('filled', V, [(j*N+k, j*N+(k+1) % N, j*N+N+(k+1) % N, j*N+N+k) for j in range(R-1) for k in range(N)]+[tuple(range((R-1)*N, R*N))], m)
+class Pagg:
+    """The Punjabi turban as it really sits: wider than the head and over the ears. Every fold starts at a knot high on the forehead and fans out from there,
+    bending down to the ears; the two sides leave a steep, pointed gap over the face. x > 0 is the wearer's left, where the folds are pressed."""
+    def __init__(self, w=1.44, up=1.14, down=1.42, zc=.72, knot=1.40, tip=-54, last=36, d=1.24, nok=.06, bow=.17, full=2.35, low=2.1, lean=0):
+        self.__dict__.update(w=w, up=up, down=down, zc=zc, knot=knot, tip=tip, last=last, d=d, nok=nok, bow=bow, full=full, low=low, lean=lean) # full, low: how square it is above and below its widest line
+    def rim(self, th):
+        c, n = cos(rad(th)), sin(rad(th)); e = 2/(self.full if n > 0 else self.low); return self.w*abs(c)**e, self.zc+(self.up if n > 0 else -self.down)*abs(n)**e
+    def at(self, s, t, lift=0):
+        """s: 0 is the edge over the face, .72 the last fold, 1 straight up over the top. t: 0 at the knot, 1 at the outline (a little more goes round behind)."""
+        f, g = min(1, s/.72), max(0, (s-.72)/.28); th = self.tip+(self.last-self.tip)*f**.85 if not g else self.last+(90-self.last)*g
+        (x1, z1), (x0, z0), q = self.rim(min(th, 89.9)), (.015, self.knot), min(t, 1); a = math.degrees(math.atan2(z1-z0, x1-x0))
+        a += self.bow*160*(.25+.75*sin(pi*f/1.5)) if not g else self.bow*160*.90*(1-g); L = .55*math.hypot(x1-x0, z1-z0)
+        x = (1-q)**2*x0+2*q*(1-q)*(x0+L*cos(rad(a)))+q*q*x1; z = (1-q)**2*z0+2*q*(1-q)*(z0+L*sin(rad(a)))+q*q*z1
+        b = max(0, min(1, (z-self.zc)/.9+.5)); e = self.low+(self.full-self.low)*b*b*(3-2*b); r = min(1, (abs(x)/self.w)**e+abs((z-self.zc)/(self.up if z > self.zc else self.down))**e); front = (1-r)**.5
+        p = Vector((x, -.10-(self.d-.10)*front-self.nok*max(0, 1-math.hypot(x, z-self.knot)/.7)**2, z))+Vector((x/self.w**2, -.9*max(.12, front), (z-self.zc)/1.4)).normalized()*lift
+        if t > 1: k = 1-(t-1)*.5; p = Vector((x*k, p.y+(t-1)*2.2, self.zc+(z-self.zc)*k))
+        return p
+    def tilt(self, p): p.x += self.lean*max(0, p.z-self.knot); return p
+def pagg_side(T, sgn, folds, lift, soft=0, stripe=None, n=18):
+    """One side. folds: how many pressed folds. soft: 0 for pressed folds, else wrinkles, and how far they run before they fade (1 is all the way)."""
+    prof = ((0, 0, 1), (.30, 1, 0), (.7, .7, 0)) if soft else ((0, 0, 1), (.08, .70, 0), (.30, 1, 0), (.68, .85, 0), (.95, .35, 1)); rows = []
+    for i in range(folds):
+        k, far = (random.uniform(.5, 1.2), soft*random.uniform(.6, 1.2)) if soft else (1, 9); j = random.uniform(-.25, .25) if soft and i else 0
+        rows += [((i+f+j*(1-f))/folds*.72, h*k, dark*far*(.5 if soft < 1 else 1), far) for f, h, dark in prof]
+    rows += [(.72, .5, 0, 9)]+[(s, .85, 0, 9) for s in (.75, .80, .87, .94, 1)]; ts = [i/n for i in range(n+1)]+[1.06, 1.14]; k = len(ts); V = []
+    for s, h, _, far in rows:
+        for t in ts: p = T.at(s, t, lift*h*min(1, .18+t*2.2)*max(0, min(1, (far-t)*3+.15))+.02); p.x *= sgn; V.append(T.tilt(p))
+    o = mesh('side', V, [(a*k+b, a*k+b+1, a*k+k+b+1, a*k+k+b) for a in range(len(rows)-1) for b in range(k-1)], A)
+    for x in (A2 if soft else A3, *(stripe or ())): o.data.materials.append(x)
+    for q in o.data.polygons: a, b = divmod(q.index, k-1); q.material_index = 1 if ts[b] < rows[a][2] else 2+b % len(stripe) if stripe else 0
+    o.modifiers.new('s', 'SOLIDIFY').thickness = .05
+def pagg_knot(T, w=.20, folds=4, lift=.07): # the gathered strip that runs from the knot over the top
+    V, n, c = [], 9, folds*3+1
+    for i in range(n):
+        t = i/(n-1)*1.12; p = T.tilt(T.at(1, t))
+        for j in range(c): u = 2*j/(c-1)-1; q = lift*(1 if j % 3 else .35)*(1-abs(u)**6*.8); V.append((p.x+u*w*(.20+.80*min(1, t)**.9), p.y-q-.07*(1-abs(u)**4), p.z+q*.5+.05*(1-abs(u)**4)*min(1, t)))
+    o = mesh('knot', V, [(i*c+j, i*c+j+1, i*c+c+j+1, i*c+c+j) for i in range(n-1) for j in range(c-1)], A); o.data.materials.append(A3)
+    for q in o.data.polygons: q.material_index = int(q.index % (c-1) % 3 == 0)
+    ball((.015, T.at(1, 0).y-.05, T.knot), (.055, .07, .10), A, 2, 0)
+def pagg_under(T): # the cloth underneath, which shows as a small triangle
+    low = min(.90, T.knot-.42); P = [p for p in (T.at(0, t/40) for t in range(41)) if p.z > low]; V = [(s*(p.x+.05), -.62-.45*(p.z-.8), p.z) for p in P for s in (-1, 1)]
+    mesh('under', V, [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(P)-1)], B)
+def pagg(T, folds=8, lift=.085, other=(11, .05, .6), stripe=None, w=.20):
+    """folds: on the wearer's left. other: folds, lift and softness on the other side."""
+    random.seed(4); pagg_side(T, 1, folds, lift, stripe=stripe); pagg_side(T, -1, *other, stripe=stripe); pagg_knot(T, w); pagg_under(T)
+
+@part('hat-patiala', True)
+def _(): pagg(Pagg()) # wide and round: eight crisp folds on the wearer's left, the other side smooth with fine gathers at the knot
+@part('hat-morni', True)
+def _(): pagg(Pagg(w=1.52, up=.90, down=1.70, zc=1.02, knot=1.46, tip=-56, last=40, nok=.14, full=3.1, low=1.75, bow=.16), 6, .095, (9, .065, .7), w=.17) # broadest at its flat top and tapering to the ears, with a few wide folds
+@part('hat-wattan', True)
+def _():
+    # round, and covered in fine long wrinkles on both sides instead of pressed folds
+    T = Pagg(w=1.40, up=1.20, zc=.70, knot=1.36, nok=.02, full=2.1, bow=.19, last=50); random.seed(9)
+    for s in (1, -1): pagg_side(T, s, 15, .060, 1.8)
+    pagg_knot(T, .24, 5, .06); pagg_under(T)
+@part('hat-amritsari', True)
+def _(): pagg(Pagg(w=1.50, up=1.02, knot=1.32, bow=.15, full=2.7), 5, .10, (5, .10), w=.24) # broad, flat folds pressed on both sides
+@part('hat-ukstyle', True)
+def _(): pagg(Pagg(w=1.24, up=1.02, down=1.30, zc=.66, knot=1.26, bow=.15, d=1.14, nok=.10), 7, .065, (9, .04, .5), w=.14) # small, tight and neat
+@part('hat-printed', True)
+def _(): pagg(Pagg(), stripe=[A, A, A, B, C, B]) # a striped cloth: the stripes cross the folds
+@part('hat-groom', True)
+def _():
+    # a wedding pagg with a jewelled brooch, a plume and pearls
+    T = Pagg(); pagg(T); z = T.knot+.10; y = T.at(1, .2).y-.16
+    ball((0, y, z), (.19, .07, .22), B, 2, 0); ball((0, y-.06, z), (.10, .05, .13), CS, 2, 0)
+    for k in range(9): a = 2*pi*k/9; ball((.21*sin(a), y-.02, z+.24*cos(a)), (.038,)*3, WHITE, 1, 0)
+    for x, h in ((-.17, .46), (.17, .46), (0, .62)): tube([(x*.3, y+.02, z+.2), (x*.8, y+.02, z+h*.6+.1), (x*1.5+.03, y+.08, z+h+.16)], [.03, .09, .01], B if x else WHITE, 6, flat=.45)
+    for s in (-1, 1):
+        for i in range(1, 17): p = T.at(.30+.06*i/16, i/16, .12); ball((s*p.x, p.y-.02, p.z), (.040,)*3, WHITE, 1, 0)
+@part('hat-turla', True)
+def _():
+    # the bhangra dancer's turban: a starched fan on top and the other end hanging down
+    fan((.20, 1.62), .95, 104, A, B, 16, 10, .10, .075)
+    tail([(-1.10, .35, .60), (-1.36, .30, .10), (-1.44, .22, -.50), (-1.40, .16, -1.14)], .24, A2, B); pagg(Pagg(w=1.38, up=1.04))
+@part('hat-parna', True)
+def _():
+    # one short checked cloth, tied fast, with its end left loose at the side
+    tail([(.92, -.10, .55), (1.22, -.05, .50), (1.36, -.02, .16), (1.40, -.02, -.22)], .15, A, B)
+    D = Dome(1.16, 1.08, .42, 1.12, .02, 2.6); filled(D, A2, .85); liner(.10, .68, A2, 2.2)
+    for i in range(4): larr(D, lambda u: (.02+.20*i)+(.62+.05*i)*(1-abs(u)**1.9)+(-1)**i*.10*u, lambda u: .44, .10, A, A2, 40, stripe=([A, B, A, A], [A, A, B, A])[i % 2])
+    for x, z in ((1.12, .42), (1.16, .62)): ball((x, -.10, z), (.15, .16, .13), A, 2, .015)
+@part('hat-dumalla', True)
+def _():
+    # tall and round, wound in crossing turns, with a plain steel ring
+    crown((0, .10, 1.05), (1.0, .92, 1.12), A2); liner(.10, .66, A2, 1.8)
+    for i in range(8, -1, -1):
+        k = i/8; w = 1.15*sqrt(max(.1, 1-(k*.86)**2.6)); wrap(.16+.195*i, .82+.152*i, w, w*.92, .125, .08, A if i % 2 == 0 else A2, 1.7, .085*(-1)**i)
+    M = place((0, -.06, 1.32), (rad(6), 0, 0)); lathe([(1.05, .075), (1.17, .0), (1.05, -.075), (1.0, 0)], 28, STEEL, M)
+@part('hat-safa', True)
+def _():
+    # Rajasthan: big, soft rolls in bright waves of colour, with a long tail
+    tail([(.80, .35, .75), (1.24, .30, .25), (1.32, .24, -.45), (1.26, .18, -1.24)], .24, A, B)
+    crown((0, .12, 1.0), (1.10, .98, .66), A); liner(.10, .66, A, 2.2)
+    turns = ([A, B, C], [B, C, A], [C, A, B])
+    for i in range(4, -1, -1): wrap(.22+.215*i, .82+.155*i, 1.20+.05*sin(pi*(i+1)/6)*1.5-.07*max(0, i-2), 1.10-.03*i, .155, .15, A, 2.2, .07, 30, stripe=turns[i % 3], shear=.13)
+@part('hat-pheta', True)
+def _():
+    # Maharashtra: neat slanting folds, gold edges, a fan standing at the side
+    fan((-.42, 1.22), 1.0, 84, A, B, 12, -14, .10, .07)
+    tail([(.80, .35, .70), (1.18, .30, .25), (1.26, .24, -.25), (1.22, .18, -.85)], .21, A2, B)
+    crown((0, .12, .98), (1.06, .98, .62), A2); liner(.10, .68, A2, 2.2, 0, -.02)
+    for i in (5, 4, 3, 2, 1, 0): wrap(.34+.17*i, .90+.105*i, 1.13-.03*max(0, i-3), 1.07-.03*i, .12, .085, A if i % 2 == 0 else A2, 2.0, left=.06+.17*i)
+    wrap(.23, .79, 1.17, 1.11, .032, .05, B, 2.0, left=-.05); wrap(.76, 1.13, 1.20, 1.11, .032, .05, B, 2.0, left=.48)
+@part('hat-mysore', True)
+def _():
+    # Mysore: smooth silk with crossing gold bands and a jewel at the front
+    crown((0, .12, .98), (1.06, .98, .58), A); liner(.08, .66, A, 2.3)
+    for i in (3, 2, 1, 0): wrap(.20+.21*i, .80+.15*i, 1.12, 1.06-.03*i, .15, .07, A if i % 2 else A2, 2.2)
+    wrap(1.02, 1.00, 1.18, 1.11, .055, .055, B, 2.2, left=.24); wrap(.24, 1.00, 1.18, 1.11, .055, .055, B, 2.2, left=1.02); wrap(.08, .68, 1.12, 1.07, .035, .045, B, 2.2)
+    ball((0, -1.17, .98), (.19, .08, .23), B, 2, 0); ball((0, -1.24, .98), (.105, .06, .135), CS, 2, 0); tube([(0, -1.14, 1.18), (.03, -1.12, 1.45), (.12, -1.08, 1.68)], [.05, .10, .01], B, 6, flat=.5)
+@part('hat-tuareg', True)
+def _():
+    # the Sahara: one long indigo cloth in loose turns, and its veil pulled down under the chin
+    random.seed(12); crown((0, .12, .96), (1.08, .98, .64), A2, 2, .03); liner(.08, .66, A2, 2.4)
+    for side, peak, skew, m in ((.98, 1.22, .10, A2), (.74, 1.12, -.14, A), (.48, .97, .13, A2), (.22, .82, -.08, A)): wrap(side, peak, 1.17, 1.08, .20, .13, m, 2.4, skew, 14, .03)
+    for x, z, h, y, m in ((1.12, -1.17, .13, .86, A2), (1.18, -1.02, .14, 1.02, A)):
+        P = [(x*sin(a), -y*max(0, cos(a))**.8+.10, z*cos(a)**1.15 + .30*(1-cos(a)) if cos(a) > 0 else .3) for a in [rad(-90+180*i/16) for i in range(17)]]
+        band(P, [(px*.6, -1, .15) for px, _, _ in P], h, .11, m)
+@part('hat-afghan', True)
+def _():
+    # Afghanistan: wide and loosely wound round a small cap, one end over the shoulder
+    random.seed(15); tail([(.75, .35, .70), (1.20, .28, .25), (1.24, .18, -.45), (1.10, .06, -1.25)], .25, A)
+    crown((0, .10, .92), (.72, .70, .66), B, 2, .01); crown((0, .10, .86), (1.06, .96, .40), A2, 2, .02); liner(.06, .66, A2, 2.4)
+    for side, peak, skew, w, m in ((.92, 1.20, .12, 1.12, A2), (.72, 1.06, -.20, 1.24, A), (.46, .95, .18, 1.28, A2), (.20, .82, -.08, 1.19, A)): wrap(side, peak, w, w*.90, .175, .16, m, 2.5, skew, 16, .02)
+@part('hat-ottoman', True)
+def _():
+    # the Ottoman court: a huge white bulb of cloth round a tall red cap
+    liner(.20, .64, A2, 2.4); M = place((0, .06, .44), (rad(-3), 0, 0)); lathe([(.0, 1.72), (.20, 1.68), (.38, 1.42), (.52, 1.0), (.60, .6)], 14, B, M)
+    N = 22; prof = [(.55, 1.12), (.95, 1.06), (1.28, .82), (1.38, .50), (1.26, .20), (1.05, .02), (.95, .0)]; V, F = [], []
+    for j, (r, z) in enumerate(prof):
+        for k in range(N*2): a = pi*k/N + .30*(j/6); q = r + (.055 if k % 2 else -.035); V.append((q*cos(a), q*.90*sin(a), z + (.20*max(0, -sin(a))**2 if j > 3 else 0)))
+    m = 2*N; F = [(j*m+k, j*m+(k+1) % m, j*m+m+(k+1) % m, j*m+m+k) for j in range(len(prof)-1) for k in range(m)]; mesh('bulb', V, F, A, M)
+    ball((0, -1.20, .92), (.13, .07, .16), CS, 2, 0); tube([(0, -1.18, 1.04), (-.02, -1.18, 1.36), (.10, -1.14, 1.72)], [.05, .12, .01], WHITE, 6, flat=.4)
+@part('hat-gele', True)
+def _():
+    # the Yoruba head tie: stiff, shiny cloth pleated into a wide fan
+    for s, lean, r, y in ((1, 44, 1.42, .16), (-1, -40, 1.22, .22)): fan((s*.10, .78), r, 98, A, B, 11, lean, y, .085, .1)
+    fan((.12, .86), 1.12, 120, A2, A, 13, 12, -.02, .07, .1)
+    crown((0, .10, .90), (1.06, .96, .40), A2); liner(.14, .70, A2, 2.0, 0, -.02)
+    for i, m in ((3, A2), (2, A), (1, A2), (0, A)): wrap(.40+.17*i, .92+.10*i, 1.12, 1.07, .125, .085, m, 2.2, left=.08+.17*i)
+    wrap(.29, .81, 1.16, 1.12, .03, .05, B, 2.2, left=-.03)
+
 # ---- eyewear
 def rims(P, m, r=.04):
     for s in (-1, 1): tube([(s*(EX+.02)+x*s, -1.13, EZ+z) for x, z in P], r, m, 8, True, True)

@@ -57,8 +57,12 @@ input[type=radio]{width:18px;height:18px;flex:none}:root{accent-color:var(--ink)
 .pick{display:flex;flex-direction:column;gap:14px;min-width:0}
 #c-slots{display:flex;flex-wrap:wrap;gap:6px}#c-slots button{min-height:38px;padding:4px 12px}#c-slots [aria-pressed=true]{background:var(--ink);color:var(--card)}
 #c-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.colour-row+.colour-row{margin-top:10px}.colour-row .swatches{gap:7px}.colour-row .swatch{width:30px;min-height:30px}
+/* The parts scroll on their own, so the preview and the colours stay in view. */
+@media(min-width:801px){#c-options{max-height:max(330px,calc(100vh - 460px));overflow-y:auto;grid-auto-rows:max-content;padding:4px;margin:-4px;scrollbar-gutter:stable}}
+.tile-art svg,#c-stage svg,.art svg{overflow:visible}.tiles-name{grid-column:1/-1;margin:8px 0 0;font-size:15px}.tiles-name:first-child{margin-top:0}
 .tile{flex-direction:column;gap:6px;padding:6px 6px 8px;border-color:var(--rule);font-size:14px}.tile[aria-pressed=true]{border-color:var(--ink);background:var(--pick);color:var(--on-pick)}
-.tile-art{display:block;width:100%;height:122px;background:#17324d;border-radius:8px;padding:6px 0 0;overflow:hidden}.tile-art svg{display:block;height:100%;margin:auto;pointer-events:none}
+.tile-art{display:block;flex:none;width:100%;height:122px;background:#17324d;border-radius:8px;padding:6px 0 0;overflow:hidden}.tile-art svg{display:block;height:100%;margin:auto;pointer-events:none}
 .colour-name{display:block;font-weight:600;margin-bottom:6px}.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .swatch{width:36px;min-height:36px;padding:0;border-radius:50%}.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
 .any{font-size:14px;margin-left:6px}
