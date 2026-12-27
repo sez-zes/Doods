@@ -77,6 +77,7 @@ Doods.partBoxes = {
   'hair-long': [161, 333, 478, 396],
   'hair-mohawk': [359, 245, 83, 236],
   'hair-mushroom': [181, 272, 441, 227],
+  'hair-shortcurtains': [190, 282, 423, 235],
   'hair-spiky': [183, 258, 437, 315],
   'hair-swoop': [196, 223, 418, 338],
   'hairback-buns': [187, 249, 427, 160],

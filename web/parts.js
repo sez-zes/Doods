@@ -16,7 +16,7 @@ const slots = {
   eyewear: { name: 'Eyewear', colour: 'eyewear', options: { none: 'None', slim: 'Slim glasses', square: 'Square glasses', round: 'Round glasses', shades: 'Shades', hearts: 'Hearts', goggles: 'Goggles', patch: 'Eye patch' } },
   nose: { name: 'Nose', options: { button: 'Button', snout: 'Snout', clown: 'Clown', none: 'None' } },
   lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', soft: 'Soft smile', smirk: 'Smirk', teeth: 'Toothy smile', cheer: 'Happy smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
-  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
+  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', shortcurtains: 'Short curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
   beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', lightstache: 'Light moustache', lightbeard: 'Light beard', moustache: 'Pointy moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
   hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns' } },
   extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', grills: 'Grills', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
