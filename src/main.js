@@ -78,7 +78,7 @@ const demo = new DemoSource(engine, (event, x) => (event === 'person' ? onPerson
 
 // ---- what the pages see. The token is never sent to them. ----
 const state = () => ({
-  type: 'state', version, app: APP,
+  type: 'state', version, app: APP, theme: settings.data.theme,
   bot: { status: discord.status, error: discord.error, name: discord.botName, invite: discord.inviteUrl, hasToken: Boolean(settings.data.token) },
   servers: discord.channels(), joined: discord.joined, connected: discord.connected,
   demo: { on: demo.on, speakers: demo.speakers }, leakFilter: engine.leakFilter,
@@ -92,7 +92,7 @@ function publish() { pending ??= setTimeout(() => { pending = null; send(state()
 const hosts = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const local = (req, needOrigin) => hosts.has(req.headers.host) &&
   (req.headers.origin ? hosts.has(req.headers.origin.replace('http://', '')) : !needOrigin);
-const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/custom.js': 'custom.js', '/part-boxes.js': 'part-boxes.js', '/parts.js': 'parts.js', '/doodle-parts.js': 'doodle-parts.js', '/creator.js': 'creator.js', '/maker.js': 'maker.js' };
+const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/theme.js': 'theme.js', '/settings.js': 'settings.js', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/custom.js': 'custom.js', '/part-boxes.js': 'part-boxes.js', '/parts.js': 'parts.js', '/doodle-parts.js': 'doodle-parts.js', '/creator.js': 'creator.js', '/maker.js': 'maker.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
 for (const who of fs.readdirSync(path.join(ROOT, 'web', 'characters'))) {
   for (const f of fs.readdirSync(path.join(ROOT, 'web', 'characters', who))) if (f.endsWith('.webp')) PAGES[`/characters/${who}/${f}`] = `characters/${who}/${f}`;
@@ -111,6 +111,12 @@ const actions = {
   leave() { discord.leave(); },
   demo({ on, speakers }) { if (on) discord.leave(); demo.speakers = Boolean(speakers); on ? demo.start() : demo.stop(); },
   leakFilter({ on }) { engine.leakFilter = settings.data.leakFilter = Boolean(on); settings.save(); },
+  theme({ mode, colour }) {
+    const t = settings.data.theme;
+    if (['light', 'dark', 'system'].includes(mode)) t.mode = mode;
+    if (/^#[0-9a-f]{6}$/i.test(colour)) t.colour = colour;
+    settings.save();
+  },
   cast({ id, avatar, colour, sensitivity, still }) {
     if (!Object.hasOwn(settings.data.cast, id)) throw new Error('Doods has not met that person yet.');
     const c = castFor(id);
@@ -139,6 +145,10 @@ const server = http.createServer(async (req, res) => {
     const file = PAGES[url.pathname];
     const picture = url.pathname.match(/^\/custom\/(my-[0-9a-f]{8})\/([a-z]+)\.png$/);
     if (picture) { const png = custom.picture(picture[1], picture[2]); return png ? reply(200, png, 'image/png') : reply(404, '{}'); }
+    if (file === 'control.html') { // starts in the right colours, without a flash
+      const { mode, colour } = settings.data.theme, page = fs.readFileSync(path.join(ROOT, 'web', file), 'utf8');
+      return reply(200, page.replace(/data-mode="\w+" data-colour="#\w+"/, `data-mode="${mode}" data-colour="${colour}"`), TYPES['.html']);
+    }
     return file ? reply(200, fs.readFileSync(path.join(ROOT, 'web', file)), TYPES[path.extname(file)]) : reply(404, '{}');
   }
   const name = url.pathname.replace('/do/', '');

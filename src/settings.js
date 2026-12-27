@@ -6,7 +6,7 @@ export class Settings {
   constructor(dir) {
     this.file = path.join(dir, 'settings.json');
     fs.mkdirSync(dir, { recursive: true });
-    this.data = { token: null, leakFilter: true, cast: {} };
+    this.data = { token: null, leakFilter: true, theme: { mode: 'system', colour: '#ffc83d' }, cast: {} };
     try { Object.assign(this.data, JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
     catch (e) { if (e.code !== 'ENOENT') { fs.copyFileSync(this.file, this.file + '.broken'); } }
   }

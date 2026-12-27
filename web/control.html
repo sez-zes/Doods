@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Doods control</title><link rel="stylesheet" href="/control.css"></head><body>
-<header><h1>Doods</h1><p id="status" role="status">Starting…</p></header>
+<html lang="en" data-mode="system" data-colour="#ffc83d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doods control</title><script src="/theme.js"></script><link rel="stylesheet" href="/control.css"></head><body>
+<header><h1>Doods</h1><p id="status" role="status">Starting…</p><button id="settings-open">Settings</button></header>
 <p id="offline" class="alert" hidden>The app has stopped. Open Doods again and this page will reconnect.</p>
 <p id="in-app" hidden>You can close this window while you stream. Doods keeps running from its icon by the clock, and right-clicking that icon lets you quit.</p>
 <main>
@@ -39,6 +39,14 @@
   <p>To place people one by one, use <b>Copy OBS link</b> on their card and add one Browser source each.</p>
 </section>
 </main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <fieldset class="choice"><legend>Appearance</legend><div>
+    <label><input type="radio" name="mode" value="light"> Light</label><label><input type="radio" name="mode" value="dark"> Dark</label><label><input type="radio" name="mode" value="system"> Match Windows</label></div></fieldset>
+  <div role="group" aria-labelledby="theme-label"><span id="theme-label" class="colour-name">Theme colour</span><div id="theme-colours" class="swatches"></div></div>
+  <p class="hint">This only changes the Doods window. Your avatars and stream look the same.</p>
+  <div class="line end"><button id="settings-close" class="main">Done</button></div>
+</dialog>
 <dialog id="maker" aria-labelledby="maker-title"><form id="maker-form">
   <h2 id="maker-title">Use my own pictures</h2>
   <div class="maker">
@@ -68,7 +76,7 @@
     <div class="look">
       <div id="c-stage" class="art"></div>
       <div class="line"><button type="button" id="c-talk">Make it talk</button><button type="button" id="c-random">Surprise me</button></div>
-      <fieldset class="styles"><legend>Style</legend><div>
+      <fieldset class="choice"><legend>Style</legend><div>
         <label><input type="radio" name="style" value="3d"> 3D look</label><label><input type="radio" name="style" value="doodle"> Doodle</label></div></fieldset>
       <label class="stack">Name<input id="c-name" maxlength="40" autocomplete="off"></label>
       <div class="two"><label class="stack">Movement<select id="c-motion"></select></label><label class="stack">Give it to<select id="c-give"></select></label></div>
@@ -82,4 +90,4 @@
   <p id="creator-error" class="alert" role="alert" hidden></p>
   <div class="line end"><button type="button" id="creator-cancel">Cancel</button><button class="main" id="creator-save">Save character</button></div>
 </form></dialog>
-<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script><script src="/control.js"></script><script src="/maker.js"></script><script src="/creator.js"></script></body></html>
+<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script><script src="/control.js"></script><script src="/settings.js"></script><script src="/maker.js"></script><script src="/creator.js"></script></body></html>

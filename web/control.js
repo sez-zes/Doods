@@ -36,6 +36,7 @@ $('copy').onclick = (e) => copy(e.target, link());
 
 function draw(s) {
   state = s;
+  if (!$('settings').open) Theme.apply(s.theme); // changed in another window
   const { bot } = s, ready = bot.status === 'ready';
   $('in-app').hidden = !s.app;
   $('bot-off').hidden = ready; $('bot-on').hidden = !ready;
