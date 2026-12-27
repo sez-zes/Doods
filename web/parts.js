@@ -15,15 +15,18 @@ const slots = {
   eyes: { name: 'Eyes', colour: 'eyes', options: { big: 'Shiny', wide: 'Wide', almond: 'Almond', thin: 'Thin', happy: 'Happy', sleepy: 'Sleepy', fierce: 'Fierce', dot: 'Dots' } },
   eyewear: { name: 'Eyewear', colour: 'eyewear', options: { none: 'None', slim: 'Slim glasses', square: 'Square glasses', round: 'Round glasses', shades: 'Shades', hearts: 'Hearts', goggles: 'Goggles', patch: 'Eye patch' } },
   nose: { name: 'Nose', options: { button: 'Button', snout: 'Snout', clown: 'Clown', none: 'None' } },
-  lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', soft: 'Soft smile', smirk: 'Smirk', teeth: 'Toothy smile', cheer: 'Happy smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
-  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', shortcurtains: 'Short curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
+  lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', soft: 'Soft smile', smirk: 'Smirk', teeth: 'Toothy smile', cheer: 'Happy smile', grin: 'Big grin', full: 'Lipstick', tinted: 'Lipstick smile', fangs: 'Fangs', buck: 'Buck teeth' } },
+  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', mushroom: 'Mushroom fade', broccoli: 'Broccoli', curtains: 'Curtains', shortcurtains: 'Short curtains', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', mohawk: 'Mohawk', pixie: 'Pixie', bob: 'Bob', afro: 'Afro',
+    waves: 'Long waves', sidecurls: 'Side-swept curls', fringe: 'Long with fringe', long: 'Long', halfup: 'Half up',
+    ponytail: 'High ponytail', topbun: 'Top bun', buns: 'Two buns', gajra: 'Low bun with gajra', sidebraid: 'Side braid' },
+    headings: { none: 'Short', waves: 'Long', ponytail: 'Tied up' } },
   beard: { name: 'Beard', colour: 'hair', options: { none: 'None', stubble: 'Stubble', lightstache: 'Light moustache', lightbeard: 'Light beard', moustache: 'Pointy moustache', goatee: 'Goatee', tuft: 'Chin tuft', full: 'Full beard' } },
   hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', retro: 'Retro headphones', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns',
     patiala: 'Patiala Shahi', morni: 'Morni', wattan: 'Wattan Wali', amritsari: 'Amritsar Shahi', ukstyle: 'UK style', groom: 'Groom\'s pagg', printed: 'Printed pagg', parna: 'Parna', turla: 'Bhangra turla', dumalla: 'Dumalla',
     safa: 'Rajasthani safa', pheta: 'Marathi pheta', mysore: 'Mysore peta', afghan: 'Afghan lungee', tuareg: 'Tuareg tagelmust', ottoman: 'Ottoman kavuk', gele: 'Yoruba gele' },
     // a heading goes above each of these options
     headings: { none: 'Hats', patiala: 'Punjabi turbans', safa: 'Turbans and wraps from elsewhere' } },
-  extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', grills: 'Grills', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
+  extras: { name: 'Accessories', many: true, options: { lashes: 'Lashes', bindi: 'Bindi', jhumka: 'Jhumkas', bow: 'Bow', flower: 'Flower', earrings: 'Earrings', piercing: 'Ear piercing', nosering: 'Nose ring', cigarette: 'Ciggy', grills: 'Grills', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
 };
 const swatches = {
   skin: ['#ffe0c7', '#f3c4a0', '#e0a070', '#b97a4e', '#8a5534', '#5c3823', '#7cc55b', '#6fb7e8', '#b08be0', '#f28fb0', '#a9a4b8', '#f2994a'],
@@ -33,6 +36,7 @@ const swatches = {
   hat: ['#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#6a4bc0', '#ef6fa8', '#26222e', '#f4efe6', '#ff8a1f', '#8f1d3c', '#1c2f6e', '#2f7d3f'],
   eyewear: ['#26222e', '#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#ef6fa8', '#8a4f2a', '#f4efe6'],
 };
+swatches.hairb = ['#f0476a', '#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#6a4bc0', '#ff8a1f', '#26222e', '#ffffff', '#8f1d3c'];
 swatches.hatb = swatches.hatc = [...swatches.hat, '#ffffff', '#e8b32e'];
 const own = { // [main, second, third] for things that come in their own colours
   hat: { cap: ['#d8202c', '#ffd84d', '#ffffff'], beanie: ['#2f8f86', '#ffc83d', '#ffffff'], straw: ['#f3cf6e', '#d8202c', '#ffffff'], wizard: ['#5b45b0', '#ffd84d', '#ffffff'],
@@ -41,7 +45,7 @@ const own = { // [main, second, third] for things that come in their own colours
     amritsari: ['#1c2f6e', '#ff8a1f', '#ffffff'], ukstyle: ['#26222e', '#d8202c', '#ffffff'], groom: ['#e8487c', '#ffc83d', '#1f9e6f'], printed: ['#12807c', '#ffd45a', '#ff6f91'], parna: ['#e9e2d0', '#c4202e', '#ffffff'],
     safa: ['#e8322f', '#ffb81f', '#e0408a'], pheta: ['#ff7a14', '#ffd45a', '#ffffff'], mysore: ['#f6efdf', '#e8b32e', '#c2183c'], afghan: ['#4a4d57', '#d9c39a', '#ffffff'], tuareg: ['#27449a', '#ffffff', '#ffffff'], ottoman: ['#f7f3ea', '#c4202e', '#1f9e6f'], gele: ['#8a2fa8', '#f2b632', '#ffffff'] },
   eyewear: { slim: ['#26222e', '#ffffff', '#ffffff'], square: ['#26222e', '#ffffff', '#ffffff'], round: ['#26222e', '#ffffff', '#ffffff'], shades: ['#26222e', '#ffffff', '#ffffff'], hearts: ['#ff5c8a', '#ffffff', '#e0205c'], goggles: ['#26222e', '#ff9f43', '#ffffff'], patch: ['#26222e', '#ffffff', '#ffffff'] },
-  extras: { earrings: '#ffc52e', piercing: '#e4e8ee', nosering: '#e4e8ee', grills: '#ffc02e', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
+  extras: { bindi: '#c4182e', jhumka: '#ffc52e', earrings: '#ffc52e', piercing: '#e4e8ee', nosering: '#e4e8ee', grills: '#ffc02e', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
 };
 /** What each colour of a hat is for, as the creator calls it. */
 const PAGG_COLOURS = ['Turban', 'Under-cloth'], hatColours = {
@@ -50,7 +54,7 @@ const PAGG_COLOURS = ['Turban', 'Under-cloth'], hatColours = {
   parna: ['Cloth', 'Checks'], turla: ['Turban', 'Edges and under-cloth'], dumalla: ['Turban'],
   safa: ['Cloth', 'Second colour', 'Third colour'], pheta: ['Turban', 'Borders'], mysore: ['Silk', 'Gold lace', 'Jewel'], afghan: ['Turban', 'Cap'], tuareg: ['Cloth'], ottoman: ['Turban', 'Cap', 'Jewel'], gele: ['Cloth', 'Edges'],
 };
-const plain = { skin: '#f3c4a0', hair: '#4a2a1c', eyes: '#16121f', lips: '#d6365a' };
+const plain = { skin: '#f3c4a0', hair: '#4a2a1c', hairb: '#f0476a', eyes: '#16121f', lips: '#d6365a' };
 /** The colour a slot shows now: the picked one, or the one the option comes with. */
 const colourOf = (r, key) => r.colours[key] ?? { hatb: own.hat[r.hat]?.[1], hatc: own.hat[r.hat]?.[2] }[key] ?? plain[key] ?? own[key]?.[r[key]]?.[0] ?? '#26222e';
 
@@ -62,6 +66,8 @@ function tidy(r = {}) {
   for (const k in swatches) if (/^#[0-9a-f]{6}$/i.test(r.colours?.[k])) t.colours[k] = r.colours[k].toLowerCase();
   return t;
 }
+/** Which hair and accessories use the second hair colour, for ties, bows and flowers. */
+const TIED = ['ponytail', 'topbun', 'halfup', 'buns', 'sidebraid'], usesTie = (r) => TIED.includes(r.hair) || r.extras.includes('bow') || r.extras.includes('flower');
 const TURBANS = Object.keys(slots.hat.options).slice(Object.keys(slots.hat.options).indexOf('patiala'));
 function random(style) {
   const pick = (a) => a[Math.random() * a.length | 0], r = { style, extras: [], colours: {} };
@@ -88,28 +94,30 @@ function random(style) {
 const JAW = { rest: 0, mm: 0, ee: 1, eh: 1, ah: 2, oh: 2 }, DROP = [0, 7, 24];
 const EAR_RINGS = { cat: [-24, -196], bear: [-26, -186], bunny: [-86, -300] }; // how far a piercing moves from a person's ear
 /** How far the lower lip moves for each mouth, so something held in the mouth goes with it. */
-const LIP = { smile: 0, soft: 2, smirk: -8, teeth: 30, cheer: 54, grin: 34, full: 14, fangs: 0, buck: 0 }, HOLD = { mm: 9, ee: 36, eh: 26, ah: 66, oh: 34 };
+const LIP = { smile: 0, soft: 2, smirk: -8, tinted: 8, teeth: 30, cheer: 54, grin: 34, full: 14, fangs: 0, buck: 0 }, HOLD = { mm: 9, ee: 36, eh: 26, ah: 66, oh: 34 };
 const RESTING = ['soft', 'smirk', 'teeth', 'cheer']; // smiles that talk with the plain smile's mouths
 const TOOTHY = ['teeth', 'cheer', 'grin', 'fangs', 'buck']; // these show teeth without talking
-const mouthOf = (r, m) => `${m !== 'rest' && RESTING.includes(r.lips) ? 'smile' : r.lips}-${m}`;
+const mouthOf = (r, m) => (r.lips === 'tinted' && m !== 'rest' ? `full-${m}` : `${m !== 'rest' && RESTING.includes(r.lips) ? 'smile' : r.lips}-${m}`);
 /** Grills need teeth to sit on, so putting them on a closed mouth opens it into a toothy smile. */
 const withGrills = (r) => (TOOTHY.includes(r.lips) ? r : { ...r, lips: 'teeth' });
 const GROWN = ['stubble', 'lightstache', 'lightbeard']; // short hair that is drawn onto the face itself
 const BANDS = ['headphones', 'retro']; // these sit around the ears and don't bob like a hat
 const TOP_EARS = ['cat', 'bear', 'bunny'];
 const COVERS_EARS = ['patiala', 'morni', 'wattan', 'amritsari', 'ukstyle', 'groom', 'printed', 'turla'];
+const HAIR_OVER_EARS = ['bob', 'waves', 'sidecurls', 'fringe', 'halfup', 'sidebraid'];
 const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436, ...Object.fromEntries(TURBANS.map((t) => [t, 478])) }; // hair above this is inside the hat
 function layers(r) {
   const jaw = (m) => (m === 'rest' && r.lips === 'cheer' ? 1 : JAW[m]), grills = r.extras.includes('grills') ? own.extras.grills : undefined;
   const c = (key) => colourOf(r, key), skin = c('skin'), hair = c('hair'), line = HAT_LINE[r.hat];
-  const dark = mix(skin, '#4a1a10', 0.45), tie = '#f0476a', out = [];
+  const dark = mix(skin, '#4a1a10', 0.45), tie = c('hairb'), out = [];
   // Curls are wider than a hat, so under one only the curls at the sides are drawn.
   const curls = r.hair === 'curly' && line, style = curls ? 'curlhat' : r.hair, cut = curls ? undefined : line;
   const add = (name, colours, more) => { if (!name.endsWith('-none')) out.push({ name, colours, ...more }); };
   const ears = () => add(`ears-${r.ears}`, [skin, mix(skin, '#ff7f8f', 0.6)], { split: true, ears: true });
   const worn = (slot) => { const o = own[slot][r[slot]] ?? []; return slot === 'hat' ? [c('hat'), c('hatb'), c('hatc')] : [c(slot), o[1], o[2]]; };
   add(`hairback-${style}`, [hair, tie], { group: 'hairback', cut });
-  if (!TOP_EARS.includes(r.ears) && !(r.ears === 'person' && COVERS_EARS.includes(r.hat))) ears();
+  const covered = COVERS_EARS.includes(r.hat) || (HAIR_OVER_EARS.includes(r.hair) && !TURBANS.includes(r.hat));
+  if (!TOP_EARS.includes(r.ears) && !(r.ears === 'person' && covered)) ears();
   out.push({ colours: [skin], mouths: (m) => `face-${r.face}-${jaw(m)}`, face: true });
   out.push({ shadow: true });
   add(`hairside-${r.hair}`, [hair, skin], { cut });
@@ -122,11 +130,16 @@ function layers(r) {
   out.push({ colours: [skin, c('lips'), '#ef5f6b', ...(r.style === 'doodle' && grills ? [grills] : [])], mouths: (m) => `lips-${mouthOf(r, m)}`, inner: true });
   if (grills && r.style === '3d') out.push({ colours: [grills], mouths: (m) => `grill-${mouthOf(r, m)}`, inner: true });
   if (r.extras.includes('cigarette')) add('extra-cigarette', ['#e08a3c', '#ffc52e', '#ff5a1f'], { hold: true });
+  if (r.extras.includes('bindi')) add('extra-bindi', [own.extras.bindi], { inner: true });
+  if (r.extras.includes('lashes')) { add('extra-lashes', [], { eye: 'open', inner: true }); add('extra-lashesshut', [], { eye: 'shut', inner: true }); }
   add(`eyes-${r.eyes}`, [c('eyes')], { eye: 'open', inner: true });
   add('eyes-shut', [c('eyes')], { eye: 'shut', inner: true });
   add(r.eyes === 'fierce' ? 'brow-fierce' : 'brow-soft', [hair], { group: 'brow', inner: true });
   if (!TURBANS.includes(r.hat)) add(`hair-${style}`, [hair, tie], { cut, shade: true }); // a turban holds all the hair at the front
   if (TOP_EARS.includes(r.ears) && !line) ears();
+  const bare = r.hat === 'none' || BANDS.includes(r.hat); // a hat leaves no room for these
+  if (bare) for (const x of ['bow', 'flower']) if (r.extras.includes(x)) add(`extra-${x}`, [tie, '#ffd84d']);
+  if (r.extras.includes('jhumka') && r.ears !== 'none') add('extra-jhumka', [own.extras.jhumka, '#ffffff', '#d8202c'], { group: 'earrings' });
   if (r.extras.includes('piercing') && r.ears !== 'none') add('extra-piercing', [own.extras.piercing], { group: 'earrings', shift: EAR_RINGS[r.ears] });
   if (r.extras.includes('earrings')) add('extra-earrings', [own.extras.earrings], { group: 'earrings' });
   // A turban leaves the arms of glasses nowhere to go, so only the front is drawn, floating before the cloth.
@@ -278,5 +291,5 @@ function entry(recipe, { motion = 'bounce', still = false } = {}) {
     },
   };
 }
-Object.assign(Doods, { grownKinds: GROWN, slots, swatches, hatColours, colourOf, tidy, randomLook: random, lookEntry: entry, withGrills, mix });
+Object.assign(Doods, { grownKinds: GROWN, slots, swatches, hatColours, usesTie, colourOf, tidy, randomLook: random, lookEntry: entry, withGrills, mix });
 })();

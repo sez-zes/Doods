@@ -48,6 +48,7 @@ function lips(kind, m, [skin, colour, tongue, grills]) {
   const s = Doods.mouthShapes[m], small = kind === 'grin' && m === 'rest';
   let out = '';
   if (kind === 'soft') out = l('M-34 -8Q0 26 34 -8', 9) + both(l('M27 -11Q36 -12 40 -3', 7));
+  else if (kind === 'tinted') out = p('M-42 -10C-26 -10 -14 -8 -6 -5Q0 -1 6 -5C14 -8 26 -10 42 -10C30 34 -30 34 -42 -10Z', colour, 'stroke-width="7"') + l('M-38 -8Q0 20 38 -8', 5);
   else if (kind === 'smirk') out = l('M-24 8Q14 14 36 -12', 10) + l('M28 -16Q38 -17 42 -7', 7);
   else if (kind === 'teeth') out = p('M-42 -14Q0 4 42 -14Q34 30 0 32Q-34 30 -42 -14Z', white) + gap('M-24 -8V22M-8 -5V30M8 -5V30M24 -8V22M-36 10Q0 20 36 10');
   else if (kind === 'cheer') out = p('M-42 -16Q0 0 42 -16Q38 46 0 48Q-38 46 -42 -16Z', DARK, n) + p('M-42 -16Q0 0 42 -16Q41 0 36 8Q0 18 -36 8Q-41 0 -42 -16Z', white, n) + gap('M-24 -10V10M-8 -8V12M8 -8V12M24 -10V10') + p('M-24 32Q0 16 24 32Q14 47 0 47Q-14 47 -24 32Z', tongue, n) + l('M-42 -16Q0 0 42 -16Q38 46 0 48Q-38 46 -42 -16Z', 9);
@@ -243,7 +244,67 @@ const parts = {
   'extra-cigarette': ([a, , c]) => `<g transform="translate(30 104) rotate(18)">` + p('M0 -12H104V12H0Z', '#fff', 'stroke-width="7"') + p('M0 -12H32V12H0Z', a, 'stroke-width="7"') + p('M90 -12H98Q108 0 98 12H90Z', c, 'stroke-width="7"') + '</g>',
   'extra-scar': ([a]) => l('M-92 -80L-80 -10L-74 58M-106 -56L-70 -62M-100 34L-62 28M-96 52L-58 46', 8, a),
 };
-const inside = /^(nose|extra-(nosering|plaster|freckles|blush|scar)|eyewear-patch)/; // on the face, so the white edge never sees them
+/* Longer and tied hair, the doodle of what art/parts.py builds. */
+/** The colour of the strands drawn on hair: darker, or lighter on hair that is nearly black. */
+const lines = (a) => ([1, 3, 5].every((i) => parseInt(a.slice(i, i + 2), 16) < 64) ? light(a, 0.22) : shade(a, 0.4));
+/** A smooth line through the points, as curves. */
+const through = (P) => P.slice(1).map((c, i) => { const a = P[Math.max(0, i - 1)], b = P[i], d = P[Math.min(P.length - 1, i + 2)], f = (v) => v.toFixed(1); return `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }).join('');
+const curve = (P) => `M${P[0].join(' ')}${through(P)}`;
+/** Hair on one side of a parting at x = at: over the head, down along `outer`, and back up `inner` to the hairline. */
+const fall = (a, s, at, outer, inner, strands = []) => {
+  const flip = (P) => P.map(([x, y]) => [s * x, y]);
+  return p(curve([[at, -194], [at + (s * 100 - at) * 0.55, -228], [s * 142, -208], [s * 186, -148], ...flip(outer), ...flip(inner), [at + (s * 120 - at) * 0.5, -112], [at, -142]]) + 'Z', a) +
+    l([[[at + s * 14, -178], [s * 104, -186], [s * 158, -128], ...flip(strands)]].map(curve).join(''), 7, lines(a));
+};
+const shine = (x = -118, y = -168) => gloss(`M${x} ${y}Q${x + 18} ${y - 26} ${x + 48} ${y - 34}`);
+/** The hair behind the head: down to y, with a soft edge of rounded locks. */
+const behind = (a, w, y, n = 6, bump = 16) => { let d = `M0 -188C130 -188 ${w} -110 ${w} 0L${w - 4} ${y - 14}`; for (let i = 0; i < n; i++) { const x = w - 4 - (i + 1) * (2 * w - 8) / n; d += `Q${x + (w - 4) / n} ${y + bump} ${x} ${y - 14}`; } return p(d + `L-${w} 0C-${w} -110 -130 -188 0 -188Z`, shade(a, 0.18)); };
+/** A plait: leaves that lean in turn to each side, then the tie and what is left below it. */
+const plait = (a, b, P, w) => {
+  const n = P.length; let s = '';
+  P.forEach(([x, y], i) => { const k = w * (1 - 0.38 * i / (n - 1)); for (const q of [-1, 1]) s += `<ellipse cx="${x + q * k * 0.42}" cy="${y + (q > 0 ? 8 : 0)}" rx="${k * 0.5}" ry="${k * 0.82}" transform="rotate(${q * 32} ${x + q * k * 0.42} ${y})" fill="${q > 0 ? a : shade(a, 0.12)}" stroke-width="8"/>` + l(`M${x + q * k * 0.72} ${y - k * 0.3}Q${x + q * k * 0.5} ${y + k * 0.1} ${x + q * k * 0.12} ${y + k * 0.42}`, 5, lines(a)); });
+  const [x, y] = P[n - 1]; return p(`M${x - 9} ${y + 22}L${x - 19} ${y + 62}L${x - 4} ${y + 52}L${x + 5} ${y + 66}L${x + 20} ${y + 56}L${x + 9} ${y + 22}Z`, a, 'stroke-width="8"') + s + l(`M${x - 13} ${y + 24}H${x + 13}`, 23) + l(`M${x - 13} ${y + 24}H${x + 13}`, 11, b);
+};
+/** Hair combed back tight, with a loose lock on each side of the face. */
+const combed = (a) => p('M-184 -8C-200 -110 -128 -196 0 -196C128 -196 200 -110 184 -8C176 -40 164 -62 144 -80C100 -112 -100 -112 -144 -80C-164 -62 -176 -40 -184 -8Z', a) + l('M0 -186V-116M-46 -184Q-62 -150 -60 -116M46 -184Q62 -150 60 -116M-90 -168Q-118 -136 -120 -104M90 -168Q118 -136 120 -104', 7, lines(a)) + shine(-128, -138);
+const wisps = (a) => both(p('M142 -92C184 -60 186 -6 172 40C168 70 176 92 192 108C164 110 146 88 150 50C156 4 156 -40 128 -84Z', a, 'stroke-width="8"'));
+const knot = (a, y, r) => e(0, y, r, r * 0.92, a) + l(`M${-r * 0.62} ${y + r * 0.2}C${-r * 0.7} ${y - r * 0.7} ${r * 0.5} ${y - r * 0.85} ${r * 0.58} ${y - r * 0.05}C${r * 0.55} ${y + r * 0.5} ${-r * 0.25} ${y + r * 0.5} ${-r * 0.2} ${y}C${-r * 0.1} ${y - r * 0.25} ${r * 0.15} ${y - r * 0.2} ${r * 0.16} ${y}`, 7, lines(a));
+const petals = (x, y, r, c, mid, k = 5, w = 6) => { let s = ''; for (let i = 0; i < k; i++) { const q = 2 * Math.PI * i / k - 1.57; s += e(x + r * Math.cos(q), y + r * Math.sin(q), r * 0.72, r * 0.72, c, `stroke-width="${w}"`); } return s + e(x, y, r * 0.52, r * 0.52, mid, `stroke-width="${w}"`); };
+const WAVE_OUT = [[204, -70], [196, -10], [212, 50], [200, 110], [218, 168], [206, 232]], WAVE_IN = [[176, 206], [170, 160], [180, 110], [162, 60], [172, 10], [156, -40]];
+Object.assign(parts, {
+  'hair-waves': ([a]) => both(fall(a, 1, 0, WAVE_OUT, WAVE_IN, [[180, -70], [176, -10], [192, 50], [182, 110], [196, 168]])) + shine(),
+  'hairback-waves': ([a]) => behind(a, 196, 236),
+  'hair-sidecurls': ([a]) => fall(a, -1, -62, [[208, -80], [196, -36], [216, 8], [200, 54], [218, 98], [198, 146], [204, 178]], [[172, 168], [176, 126], [158, 90], [172, 48], [156, 6], [164, -36], [146, -74]], [[182, -70], [174, -26], [192, 12], [178, 60], [194, 104]]) +
+    fall(a, 1, -62, [[214, -86], [204, -34], [228, 16], [210, 68], [226, 118], [198, 168], [206, 206], [168, 252]], [[140, 232], [158, 196], [138, 164], [166, 124], [150, 80], [172, 36], [156, -10], [162, -52], [130, -88]], [[190, -76], [182, -26], [202, 18], [186, 72], [200, 122], [174, 172], [176, 212]]) + shine(18, -184),
+  'hairback-sidecurls': ([a]) => behind(a, 194, 222, 7, 22),
+  'hair-fringe': ([a]) => p('M-186 -40C-196 -150 -120 -202 0 -202C120 -202 196 -150 186 -40C172 -34 158 -42 152 -58C140 -40 116 -40 104 -58C90 -40 66 -40 54 -58C40 -40 14 -40 2 -58C-12 -40 -38 -40 -50 -58C-64 -40 -88 -40 -102 -58C-114 -40 -140 -40 -152 -58C-158 -42 -172 -34 -186 -40Z', a) +
+    both(p(curve([[70, -198], [142, -186], [190, -128], [206, -30], [206, 100], [200, 228], [172, 230], [166, 120], [166, 0], [160, -70], [120, -150]]) + 'Z', a) + l('M150 -160C184 -100 188 -20 186 180', 7, lines(a))) + l('M-52 -186Q-56 -130 -50 -84M2 -190V-84M54 -186Q60 -130 54 -84', 7, lines(a)) + shine(-104, -132),
+  'hairback-fringe': ([a]) => behind(a, 190, 236),
+  'hair-bob': ([a]) => fall(a, -1, -40, [[206, -60], [212, 20], [204, 92], [172, 136], [134, 134]], [[150, 90], [164, 30], [156, -40]], [[186, -60], [190, 20], [180, 90]]) + fall(a, 1, -40, [[208, -60], [214, 20], [206, 92], [172, 136], [134, 134]], [[152, 90], [166, 30], [162, -30], [136, -76]], [[188, -60], [192, 20], [182, 90]]) + shine(24, -180),
+  'hairback-bob': ([a]) => behind(a, 188, 138, 5, 12),
+  'hair-pixie': ([a]) => p('M-184 26C-206 -90 -174 -176 -104 -206C-40 -252 96 -246 154 -186C204 -132 198 -40 184 26C172 16 164 -8 160 -46C150 -64 136 -76 122 -82C128 -66 128 -54 122 -44C98 -56 78 -72 64 -92C64 -76 60 -66 52 -58C8 -72 -40 -98 -76 -130C-96 -104 -124 -82 -158 -62C-162 -20 -170 12 -184 26Z', a) + l('M-76 -132C-40 -190 40 -206 120 -160M-92 -178C-40 -222 60 -226 128 -190M-20 -148Q50 -150 104 -104', 7, lines(a)) + shine(-134, -128),
+  'hairback-pixie': ([a]) => p('M0 -186C140 -186 198 -110 192 0C192 40 186 72 168 98C150 84 130 80 110 80H-110C-130 80 -150 84 -168 98C-186 72 -192 40 -192 0C-198 -110 -140 -186 0 -186Z', shade(a, 0.18)),
+  'hair-ponytail': ([a]) => combed(a) + wisps(a),
+  'hairback-ponytail': ([a, b]) => p('M6 -196C10 -300 120 -330 184 -262C244 -196 214 -90 222 10C226 80 214 130 238 176C196 178 166 140 162 84C158 0 178 -90 140 -170C116 -214 74 -214 50 -184Z', a) + l('M62 -246C130 -290 186 -226 188 -130C190 -40 186 60 200 130M60 -214C120 -240 166 -190 166 -100', 7, lines(a)) + l('M-4 -210L52 -196', 27) + l('M-4 -210L52 -196', 14, b),
+  'hair-topbun': ([a]) => combed(a) + wisps(a),
+  'hairback-topbun': ([a, b]) => l('M-46 -318Q-84 -352 -98 -326M44 -324Q80 -360 98 -336', 13) + l('M-46 -318Q-84 -352 -98 -326M44 -324Q80 -360 98 -336', 5, a) + knot(a, -268, 80) + l('M-46 -202Q0 -186 46 -202', 25) + l('M-46 -202Q0 -186 46 -202', 12, b),
+  'hair-halfup': ([a]) => combed(a) + both(p(curve([[150, -104], [190, -50], [206, 10], [196, 80], [214, 150], [206, 232], [176, 210], [172, 150], [178, 90], [160, 30], [164, -20], [138, -84]]) + 'Z', a) + l('M178 -40C190 30 178 80 194 170', 7, lines(a))),
+  'hairback-halfup': ([a, b]) => behind(a, 196, 236) + knot(a, -250, 58) + l('M-32 -200Q0 -188 32 -200', 24) + l('M-32 -200Q0 -188 32 -200', 11, b),
+  'hair-gajra': ([a]) => fall(a, -1, -46, [[196, -60], [194, 0], [182, 60], [178, 104]], [[164, 96], [166, 40], [160, -20], [146, -70]], [[176, -60], [176, 0]]) + fall(a, 1, -46, [[196, -60], [196, 0], [182, 48]], [[168, 30], [162, -20], [128, -80]], [[176, -60], [178, -4]]) + shine(24, -180),
+  'hairback-gajra': ([a]) => e(180, 104, 64, 62, a) + l('M148 118C140 70 208 60 214 104C212 136 166 136 170 106C174 92 192 92 192 106', 7, lines(a)) + [-1.5, -0.85, -0.2, 0.45, 1.1, 1.75, 2.4].map((q) => petals(180 + 72 * Math.cos(q), 104 + 70 * Math.sin(q), 12, '#fff', '#ffe08a', 5, 4)).join(''),
+  'hair-sidebraid': ([a, b]) => plait(a, b, [[206, 78], [208, 112], [200, 146], [188, 178], [176, 206]], 46) + fall(a, -1, -54, [[202, -60], [200, 0], [182, 58], [160, 76]], [[164, 30], [160, -30], [144, -72]], [[180, -60], [180, 0]]) + fall(a, 1, -54, [[208, -60], [210, 0], [222, 58], [206, 84]], [[180, 70], [164, 26], [160, -30], [130, -80]], [[186, -60], [190, 0], [198, 48]]) + shine(18, -184),
+  'hairback-sidebraid': ([a]) => behind(a, 178, 100, 5, 10),
+  'hair-afro': ([a]) => puff([[-186, -6, 32], [-196, -58, 40], [-176, -112, 44], [-136, -122, 38], [-92, -132, 40], [-46, -138, 40], [0, -140, 40], [46, -138, 40], [92, -132, 40], [136, -122, 38], [176, -112, 44], [196, -58, 40], [186, -6, 32], [-130, -176, 54], [-62, -196, 58], [10, -200, 60], [82, -192, 58], [140, -172, 50]], a) + l('M-120 -176q20 -26 42 -6M-30 -220q24 -20 42 4M70 -186q22 -22 40 2M-180 -84q8 -24 32 -18M136 -120q20 -14 34 6M-58 -150q18 -18 36 0M22 -156q18 -16 34 4', 7, lines(a)) + shine(-110, -222),
+  'hairback-afro': ([a]) => puff([[-206, 20, 42], [-228, -46, 52], [-222, -122, 58], [-184, -194, 62], [-118, -250, 64], [-38, -278, 64], [44, -278, 64], [122, -248, 64], [186, -192, 62], [222, -120, 58], [228, -46, 52], [206, 20, 42], [-80, -140, 130], [80, -140, 130]], a),
+  // drawn under the eyes, so they only show where they stick out
+  'extra-lashes': () => both(l('M80 -14L100 -36M86 -8L112 -24M90 2L118 -10', 9)),
+  'extra-lashesshut': () => both(l('M90 22L104 40M76 29L84 49M62 31L63 52', 7)),
+  'extra-bindi': ([a]) => e(0, -78, 11, 12, a, 'stroke-width="5"'),
+  'extra-jhumka': ([a, , c]) => both(e(200, 48, 12, 12, a, 'stroke-width="7"') + e(200, 48, 4, 4, c, n) + [178, 193, 208, 223].map((x) => e(x, 112, 5, 6, a, 'stroke-width="5"')).join('') + p('M172 104C172 80 184 66 200 66C216 66 228 80 228 104Z', a, 'stroke-width="8"') + l('M180 92H220', 5)),
+  'extra-bow': ([a]) => `<g transform="translate(108 -172) rotate(24)">` + p('M-6 6L-36 58L-14 54L0 14L14 54L36 58L6 6Z', shade(a, 0.15), 'stroke-width="8"') + p('M0 0C-30 -40 -78 -36 -74 0C-78 36 -30 34 0 0C30 34 78 36 74 0C78 -36 30 -40 0 0Z', a) + p('M-13 -14H13V14H-13Z', shade(a, 0.15), 'stroke-width="8"') + gloss('M-60 -8Q-56 -20 -42 -20', 6) + '</g>',
+  'extra-flower': ([a, b]) => petals(-140, -112, 25, a, b, 6, 8),
+});
+const inside = /^(nose|extra-(lashes|lashesshut|bindi|nosering|plaster|freckles|blush|scar)|eyewear-patch)/; // on the face, so the white edge never sees them
 
 /** Where short facial hair grows, for both styles. The face trims the outside, so it fits every jaw.
     tone: how strongly it covers the skin, soft: how blurred its edge is in the 3D look. */

@@ -202,9 +202,10 @@ def mouth(kind, shape, grill=False):
     elif shape in OPEN: w, up, down, k = OPEN[shape]
     else:
         flat = shape == 'mm'; w = .20 if flat else .27
-        if kind == 'full':
-            r = .84 if flat else 1; xs = [i/8 for i in range(-8, 9)]
-            up_ = [(x*.32, .11*r*(1-abs(x)**1.7) - (.035*math.exp(-(x/.16)**2)) + .05*x*x) for x in xs]; lo = [(x*.32, -.15*r*(1-x*x)**.8 + .05*x*x) for x in xs]; mid = [(x*.32, .05*x*x*1.0 - .012*cos(x*pi*2)) for x in xs]
+        if kind in ('full', 'tinted'):
+            lw, cv = (.32, .05) if kind == 'full' else (.36, .16) # tinted: the same lips, smiling
+            r = (.84 if flat else 1) * (1 if kind == 'full' else .74); xs = [i/8 for i in range(-8, 9)]
+            up_ = [(x*lw, .11*r*(1-abs(x)**1.7) - (.035*math.exp(-(x/.16)**2)) + cv*x*x) for x in xs]; lo = [(x*lw, -.15*r*(1-x*x)**.8 + cv*x*x) for x in xs]; mid = [(x*lw, cv*x*x*1.0 - .012*cos(x*pi*2)) for x in xs]
             def puff(edge, sgn):
                 V, F = [], []; n = len(xs)
                 for i in range(n):
@@ -212,7 +213,7 @@ def mouth(kind, shape, grill=False):
                     for t, d in ((0, .02), (.3, .085), (.65, .08), (1, 0)): V.append((x0, my(x0)-d*(1-abs(xs[i])**3)-.0, ZC+z0+(z1-z0)*t))
                 for i in range(n-1): F += [(i*4+j, i*4+j+1, i*4+j+5, i*4+j+4) for j in range(3)]
                 mesh('lip', V, F, BS, None, True)
-            puff(up_, 1); puff(lo, -1); line([(x, my(x)-.03*(1-abs(x)/.33), ZC+z) for x, z in mid], .014, INK); return
+            puff(up_, 1); puff(lo, -1); line([(x, my(x)-.03*(1-abs(x)/(lw+.01)), ZC+z) for x, z in mid], .014, INK); return
         def dimple(x, z, s): # a small crease across the corner of the mouth
             line([(x+s*(.66*t+.75*(.02-.02*(t/.05)**2))*1.0-s*1.32*t, my(x), z+.75*t+.66*(.02-.02*(t/.05)**2)) for t in [.0125*i for i in range(-4, 5)]], .019, INK)
         if kind == 'soft':
@@ -262,7 +263,7 @@ def mouth(kind, shape, grill=False):
 for kind in ('smile', 'grin', 'full', 'fangs', 'buck'):
     for s in ('rest', 'mm', 'ee', 'eh', 'ah', 'oh'): L[f'lips-{kind}-{s}'] = ((lambda kind=kind, s=s: mouth(kind, s)), False)
 
-for kind in ('soft', 'cheer', 'teeth', 'smirk'): L[f'lips-{kind}-rest'] = ((lambda kind=kind: mouth(kind, 'rest')), False)
+for kind in ('soft', 'cheer', 'teeth', 'smirk', 'tinted'): L[f'lips-{kind}-rest'] = ((lambda kind=kind: mouth(kind, 'rest')), False)
 GRILL = mat('grill', (1, 0, 0), .16, 1, .02); GRILL.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .45
 def grill(kind, shape):
     """Only the teeth, in metal. Everything else in the mouth still hides what it would hide."""
@@ -432,6 +433,153 @@ def _():
 @part('hairback-mohawk')
 def _():
     for x, z, w in ((-.17, 1.55, .2), (.17, 1.55, .2), (0, 1.78, .24)): spike((x*.6, .2, .7), (x*1.3, .25, z), w, .2, A2)
+# ---- longer hair and tied hair: strands laid from a parting, over the head and down the sides
+def path(P, n): return list(zip(*[[v for _, v in smooth_line([(k, c[d]) for k, c in enumerate(P)], n)] for d in range(3)]))
+def strand(P, w, m, n=16, wave=0, turns=2, ph=0, flat=.6, root=.45, tip=.05, sides=6):
+    """One lock: thin at the parting, full on the way down, closing to a point. wave and turns make it ripple."""
+    pts = [(x + wave*min(1, 2*i/n)*sin(2*pi*turns*i/(n-1)+ph), y - wave*.5*min(1, 2*i/n)*cos(2*pi*turns*i/(n-1)+ph), z) for i, (x, y, z) in enumerate(path(P, n))]
+    R = [w*(root + (1-root)*min(1, t/.3) if t < .55 else tip + (1-tip)*(1-((t-.55)/.45)**3.2)) for t in [i/(n-1) for i in range(n)]]
+    return tube(pts, R, m, sides, flat=flat)
+def parting(px, m=A2):
+    scalp(.80, .02, 1.05, part_=lambda c: .10*max(0, 1-abs(c.x-px)/.4) if c.y < 0 else 0)
+    tube([(px, -.70, .84-.12*abs(px)), (px*.9, -.45, .97-.08*abs(px)), (px*.6, 0, 1.07), (0, .4, 1.05)], .14, m, 6)
+def drape(px, ends, w=.23, wave=.03, turns=2, sides=(-1, 1), lift=0, flat=.6):
+    """Hair falling to both sides of a parting. ends(side, row) gives the points below the temple; row 0 is the back one, 3 frames the face."""
+    rows = [(.10, 1.09, .50, 1.14, .96, .78, 1.10), (-.15, 1.08, .46, 1.12, .92, .74, 1.07), (-.42, 1.02, .40, 1.05, .83, .71, 1.0), (-.66, .95, .30, .96, .65, .66, .88)]
+    for s in sides:
+        for j, (y, z0, x1, z1, x2, z2, x3) in enumerate(rows):
+            e = ends(s, j)
+            if e is None: continue
+            reach = 1 - s*px*.35; lean = (y-.02, y-.12, y-.20, y-.24) if j < 3 else (y, y-.27, y-.33, y-.28)
+            P = [(px+s*.02, lean[0], z0-.10*abs(px)), (px+s*x1*reach, lean[1], z1+lift), (s*x2, lean[2], z2+lift*.5), (s*x3, lean[3], .28)] + [(s*x, y+dy, z) for x, dy, z in e]
+            strand(P, w*(1, 1, .96, .82)[j], (A2, A, A2, A)[j], 18, wave*(1 if s > 0 else -1), turns, j*1.7, flat)
+def nape(xs, z, w=.32, wave=0, turns=2, r=(1.14, .72, 1.04), m=A2):
+    """The hair behind the head, hanging to z: a solid curtain with rounded locks over it, so the ends read as one soft edge."""
+    ball((0, .25, .08), r, m, 3, .012); lo, hi = min(xs), max(xs); n = 9; X = [lo+(hi-lo)*i/(n-1) for i in range(n)]
+    prism([(lo, .1)] + [(x, z(x)*.88) for x in X] + [(hi, .1)], .30, .52, m)
+    for i, x in enumerate(X):
+        pts = path([(x*.92, .28, .3), (x*1.02, .26, -.35), (x*1.03, .24, z(x)*.7), (x*.97, .22, z(x)-(.05 if i % 2 else 0))], 14)
+        strand_ = [(px + wave*sin(2*pi*turns*k/13+i*2.1), y - .05*(i % 2), q) for k, (px, y, q) in enumerate(pts)]
+        tube(strand_, [w*(.78 if k < 11 else (.70, .52, .22)[k-11]) for k in range(14)], (A2, A)[i % 2], 8, flat=.6)
+def bangs(xs, z, w=.19, y=0):
+    for i, x in enumerate(xs): spike((x*.86, on(x*.86, .74), .84), (x, on(x*.95, z(x))-.07, z(x)), w, .085, (A, A2)[i % 2], (0, -.07, .02), ((0, .8), (.45, 1), (.85, .8)))
+def braid(P, w, n, m2=None):
+    """Three strands seen as plump leaves that lean in turn to each side."""
+    pts = path(P, n+1)
+    for i in range(n):
+        a, b = Vector(pts[i]), Vector(pts[i+1]); k = w*(1 - .45*(i/(n-1))**1.6); d = (b-a).normalized(); side = d.cross(Vector((0, -1, 0))).normalized()
+        for s in (-1, 1):
+            c = a + d*(.5*k*(s > 0)); ball(c + side*s*k*.42, (k*.62, k*.55, k*.92), A if s > 0 else A2, 2, .02, (0, math.atan2(-d.x, -d.z) + s*.62, 0))
+    return Vector(pts[-1])
+def tie(c, r, th=.06, tilt=0): tube([(c[0]+r*cos(a)*cos(tilt), c[1]-r*.8*sin(a), c[2]+r*cos(a)*sin(tilt)) for a in [2*pi*i/14 for i in range(14)]], th, B, 6, True)
+def tuft(c, d, w, h): # what is left below the tie
+    for k in (-1, 0, 1): spike(c, (c[0]+k*w*.8+d*h, c[1], c[2]-h*(1-.12*abs(k))), w*.55, w*.5, A if k else A2)
+BACK = (-.98, -.66, -.33, 0, .33, .66, .98)
+
+@part('hair-waves', True)
+def _():
+    parting(0); drape(0, lambda s, j: [(1.20, -.1, -.30), (1.06, -.1, -.82), (1.16, -.1, -1.32)] if j == 0 else [(1.16, -.12, -.25), (1.00, -.14, -.70), (1.08, -.14, -1.18)] if j == 1 else [(1.08, -.16, -.15), (.98, -.16, -.55), (1.08, -.18, -.92)] if j == 2 else [(1.02, -.1, .02), (1.00, -.04, -.22), (1.16, -.02, -.42)], .235, .055, 2.2)
+part('hairback-waves')(lambda: nape(BACK, lambda x: -1.46+.06*x*x, .33, .06, 1.5))
+@part('hair-sidecurls', True)
+def _():
+    # parted on one side, with most of the curls falling forward over one shoulder
+    parting(-.34)
+    def ends(s, j):
+        if s < 0: return [(1.20, 0, -.22), (1.10, 0, -.62), (1.18, 0, -.98)] if j == 0 else [(1.17, -.05, -.18), (1.08, -.08, -.50), (1.16, -.08, -.80)] if j == 1 else [(1.12, -.06, .02), (1.10, -.04, -.26), (1.22, 0, -.44)] if j == 2 else None
+        return [[(1.24, 0, -.25), (1.18, -.05, -.85), (1.00, -.05, -1.44)], [(1.20, -.1, -.22), (1.08, -.15, -.80), (.78, -.18, -1.40)], [(1.20, -.16, -.12), (1.08, -.2, -.66), (.78, -.22, -1.12)], [(1.06, -.1, .02), (1.08, -.1, -.36), (.98, -.12, -.72)]][j]
+    drape(-.34, ends, .25, .085, 3.2, lift=.05)
+    for x, y, z, w, ph in ((1.18, -.55, .30, .10, 0), (1.26, -.35, -.10, .10, 2), (-1.20, -.45, .28, .10, 1)): strand([(x*.72, y-.15, z+.62), (x, y, z), (x*1.06, y, z-.45), (x*.98, y, z-.85)], w, A, 20, .09, 2.6, ph)
+part('hairback-sidecurls')(lambda: nape((-.98, -.64, -.30, .05, .40, .74, 1.08), lambda x: -1.28-.16*max(0, x), .33, .09, 2.4, (1.14, .74, 1.04)))
+@part('hair-fringe', True)
+def _():
+    scalp(.55, .02, 1.06)
+    for s in (-1, 1):
+        for P, w, m in (([(.10, -.1, 1.12), (.76, -.1, .96), (1.10, -.18, .35), (1.13, -.22, -.45), (1.05, -.24, -1.42)], .25, A2), ([(.10, -.35, 1.10), (.72, -.48, .94), (1.04, -.52, .35), (1.04, -.50, -.40), (1.01, -.50, -1.18)], .23, A)): strand([(s*x, y, z) for x, y, z in P], w, m, 14, tip=.28)
+    bangs((-.74, -.50, -.25, 0, .25, .50, .74), lambda x: .40-.10*x*x)
+part('hairback-fringe')(lambda: nape(BACK, lambda x: -1.38, .33))
+@part('hair-bob', True)
+def _():
+    parting(-.22); drape(-.22, lambda s, j: [[(1.22, 0, -.20), (1.16, -.02, -.56), (.92, -.05, -.80)], [(1.18, -.05, -.16), (1.12, -.1, -.50), (.86, -.16, -.72)], [(1.10, -.1, -.05), (1.06, -.14, -.36), (.88, -.18, -.58)], None if s < 0 else [(.98, -.06, .10), (1.02, -.02, -.12), (.98, 0, -.30)]][j], .25, .015, 1)
+part('hairback-bob')(lambda: nape((-.86, -.52, -.18, .18, .52, .86), lambda x: -.84+.05*x*x, .30, r=(1.17, .72, 1.0)))
+@part('hair-pixie', True)
+def _():
+    scalp(.66, .10, 1.06)
+    for i, (x1, z1, x2, z2, y) in enumerate(((-.30, 1.10, -.86, .52, -.30), (-.40, 1.02, -.84, .34, -.55), (.40, 1.24, 1.02, .62, -.10), (.36, 1.18, .98, .40, -.38), (.30, 1.08, .84, .30, -.66), (.18, .98, .58, .34, -.86))):
+        s = 1 if x1 > 0 else -1; strand([(-.36+s*.04, y, .98), (x1, y-.10, z1), ((x1+x2)*.58, y-.14, (z1+z2)*.54), (x2, y-.10 if i < 5 else -.98, z2)], .22, A2 if i % 2 else A, 12, 0, 1, 0, .6)
+    for s in (-1, 1):
+        for x, y, z0, x1, z1 in ((.97, -.34, .46, 1.02, -.20), (1.0, -.14, .44, 1.10, -.08)): spike((s*x, y, z0), (s*x1, y-.06, z1), .13, .08, A if y > -.2 else A2, (s*.05, 0, 0))
+@part('hairback-pixie')
+def _():
+    ball((0, .22, .18), (1.09, .74, 1.02), A2, 3, .012)
+    for x, z in ((-.80, -.56), (-.5, -.72), (.5, -.72), (.80, -.56)): spike((x, .25, .1), (x*1.12, .22, z), .20, .14, A)
+def slick(px=0, frame=True):
+    """Hair combed back tight, with a loose lock on each side of the face."""
+    scalp(.66, .0, 1.05)
+    for i in range(13):
+        a = pi*(i+.5)/13; x = cos(a); strand([(x*.93, -.56+.18*abs(x), .30+.42*sin(a)), (x*.92, -.42, .52+.50*sin(a)), (x*.62, -.12, .86+.32*sin(a)), (x*.20, .12, 1.14)], .17, A if i % 2 else A2, 10, flat=.45, root=.7, tip=.4)
+    if frame:
+        for s in (-1, 1): strand([(s*.46, -.84, .74), (s*.86, -.84, .50), (s*1.0, -.74, .05), (s*.94, -.76, -.36), (s*1.04, -.74, -.62)], .085, A, 14, .03, 1.2, s)
+@part('hair-ponytail', True)
+def _(): slick()
+@part('hairback-ponytail')
+def _():
+    ball((0, .2, .10), (1.05, .74, 1.0), A2, 3, .01)
+    for i, (dx, dz, w) in enumerate(((.06, .08, .28), (-.10, -.05, .27), (.12, .02, .24), (.0, -.14, .23))): strand([(.08, .2, 1.16), (.36+dx, .2, 1.62+dz), (.86+dx, .22, 1.38+dz), (1.06+dx, .22, .62), (1.0+dx, .22, -.25), (1.14+dx, .22, -.92-dz)], w, A if i % 2 else A2, 18, .035, 1.6, i, .7, .6)
+    tie((.13, .12, 1.24), .20, .085, -.35)
+@part('hair-sidebraid', True)
+def _():
+    parting(-.30)
+    drape(-.30, lambda s, j: ([(1.10, 0, -.05), (.98, .05, -.35)] if j < 2 else [(1.02, 0, .02), (.98, .08, -.24)] if j == 2 else None) if s < 0 else [[(1.22, -.1, -.10), (1.12, -.28, -.42)], [(1.18, -.15, -.08), (1.06, -.35, -.42)], [(1.06, -.1, -.02), (1.02, -.2, -.40)], [(.98, -.05, .08), (1.06, -.05, -.24)]][j], .25, .02, 1)
+    end = braid([(1.12, -.62, -.34), (1.14, -.72, -.58), (1.02, -.78, -.86), (.90, -.78, -1.14)], .25, 7); tie(end, .10, .055); tuft(end, -.10, .13, .26)
+part('hairback-sidebraid')(lambda: nape((-.6, -.2, .2, .6), lambda x: -.62-.1*x, .30, r=(1.10, .72, 1.02)))
+@part('hair-topbun', True)
+def _(): slick()
+@part('hairback-topbun')
+def _():
+    ball((0, .2, .10), (1.05, .74, 1.0), A2, 3, .01); ball((0, .1, 1.54), (.46, .42, .40), A2, 3, .01)
+    for i in range(5): a = 2*pi*i/5+.4; strand([(.40*cos(a+k*.55)*(1-k*.13), -.02-.09*k, 1.54+.36*sin(a+k*.55)*(1-k*.13)) for k in range(6)], .19, A if i % 2 else A2, 14, flat=.8, root=.6, tip=.3, sides=8)
+    for x, z in ((-.50, 1.80), (.50, 1.88)): strand([(x*.5, .0, 1.70), (x*.9, -.02, z+.04), (x*1.15, -.05, z-.06)], .05, A, 8)
+    tie((0, .08, 1.20), .27, .07)
+@part('hair-gajra', True)
+def _():
+    parting(-.26); drape(-.26, lambda s, j: [[(1.08, .05, -.05), (.95, .2, -.32)], [(1.08, .02, -.05), (.98, .15, -.32)], [(1.0, .02, .02), (1.02, .12, -.24)], None][j], .24, .01, 1)
+    strand([(-.10, -.92, .84), (.42, -1.0, .72), (.80, -.92, .42), (.93, -.86, .05)], .15, A, 12)
+    strand([(-.80, -.80, .42), (-.98, -.76, .05), (-.92, -.78, -.34), (-1.0, -.76, -.56)], .07, A, 12, .03, 1.2)
+@part('hairback-gajra')
+def _():
+    ball((0, .2, .10), (1.06, .74, 1.0), A2, 3, .01); c = (.96, .10, -.56); ball(c, (.36, .32, .35), A2, 2, .02)
+    for i in range(7): a = 2*pi*i/7; strand([(c[0]+.27*cos(a), -.12, c[2]+.27*sin(a)), (c[0]+.29*cos(a+.8), -.24, c[2]+.29*sin(a+.8)), (c[0]+.16*cos(a+1.7), -.32, c[2]+.16*sin(a+1.7)), (c[0], -.34, c[2])], .13, A if i % 2 else A2, 8, flat=.7, root=.6)
+    random.seed(8)
+    for i in range(11):
+        a = 2*pi*i/11; x, z = c[0]+.42*cos(a), c[2]+.42*sin(a)
+        for k in range(5): b = 2*pi*k/5+i; ball((x+.062*cos(b), -.20, z+.062*sin(b)), (.058, .035, .058), WHITE, 2, .03)
+        ball((x, -.24, z), (.03,)*3, GREY, 2)
+@part('hair-halfup', True)
+def _():
+    scalp(.66, .0, 1.05)
+    for i in range(11):
+        a = pi*(i+.5)/11; x = cos(a); strand([(x*.90, -.60+.2*abs(x), .34+.40*sin(a)), (x*.86, -.42, .56+.48*sin(a)), (x*.56, -.12, .92+.28*sin(a)), (x*.18, .12, 1.18)], .20, A if i % 2 else A2, 10, flat=.45, root=.7, tip=.4)
+    for s in (-1, 1):
+        for P, w, m in (([(.92, -.05, .52), (1.14, -.1, .15), (1.16, -.12, -.45), (1.04, -.14, -.92), (1.14, -.14, -1.34)], .25, A2), ([(.90, -.34, .46), (1.06, -.38, .10), (1.06, -.38, -.40), (.96, -.40, -.78), (1.05, -.40, -1.14)], .20, A), ([(.44, -.84, .74), (.84, -.84, .48), (.98, -.76, .05), (.93, -.76, -.34), (1.04, -.74, -.60)], .085, A)): strand([(s*x, y, z) for x, y, z in P], w, m, 16, s*.045, 1.8, w*9)
+@part('hairback-halfup')
+def _():
+    nape(BACK, lambda x: -1.44+.06*x*x, .33, .05, 1.5); tie((0, .1, 1.24), .17, .07); ball((0, .1, 1.52), (.34, .30, .30), A, 2, .04)
+    for i in range(4): a = 2*pi*i/4+.3; strand([(.29*cos(a+k*.6)*(1-k*.14), -.02-.07*k, 1.52+.27*sin(a+k*.6)*(1-k*.14)) for k in range(6)], .15, A if i % 2 else A2, 12, flat=.8, root=.6, tip=.3, sides=8)
+def coils(seed, spots, r, m=(A, A2)):
+    random.seed(seed)
+    for i, (x, y, z) in enumerate(spots): ball((x, y, z), (r*random.uniform(.9, 1.12),)*3, m[i % 2], 2, .05, (random.random()*3, random.random()*3, 0))
+@part('hair-afro', True)
+def _():
+    scalp(.62, .05); S_ = []
+    for ring_, (r, y, n) in enumerate(((1.0, -.50, 13), (1.12, -.30, 14))): S_ += [(r*cos(a), y, .34+r*.74*sin(a)) for a in [-.12 + (pi+.24)*i/(n-1) for i in range(n)]]
+    S_ += [(x, on(x, .72)+.0, .70+.05*(i % 2)) for i, x in enumerate((-.66, -.44, -.22, 0, .22, .44, .66))] + [(x, -.62+.1*abs(x), z) for z, X in ((.98, (-.62, -.31, 0, .31, .62)), (1.22, (-.7, -.42, -.14, .14, .42, .7)), (1.44, (-.45, -.15, .15, .45))) for x in X]
+    coils(3, S_, .215)
+@part('hairback-afro')
+def _():
+    ball((0, .3, .50), (1.18, .7, 1.12), A2, 3, .03); S_ = []
+    for r, n in ((1.18, 21), (.92, 15)): S_ += [(r*cos(a), .2-(.2 if r < 1 else 0), .50+r*.95*sin(a)) for a in [-.62 + (pi+1.24)*i/(n-1) for i in range(n)]]
+    coils(4, S_, .235)
+
 
 # ---- facial hair
 @part('beard-moustache')
@@ -838,6 +986,33 @@ def _():
     a, d = Vector((.17, -1.06, ZC+.045)), Vector((.40, -.32, -.07)); at = lambda t: a + d*t
     tube([at(0), at(.30)], .052, A, 12, smooth=True, flat=1); tube([at(.30), at(.33)], .054, B, 12); tube([at(.33), at(.92)], .052, WHITE, 12)
     tube([at(.92), at(1.0)], .053, GREY, 9); ball(at(.985), (.045, .045, .045), CS, 2, .06)
+
+@part('extra-lashes')
+def _(): # drawn under the eyes, so they only show where they stick out
+    for s in (-1, 1):
+        for (x0, z0), (x1, z1) in (((.06, .14), (.17, .31)), ((.10, .10), (.255, .245)), ((.12, .05), (.31, .155))): spike((s*(EX+x0), -1.0, EZ+z0), (s*(EX+x1), -1.02, EZ+z1), .034, .02, INK, (s*.012, 0, -.012))
+@part('extra-lashesshut')
+def _():
+    for s in (-1, 1):
+        for a in (-25, -52, -80): a = rad(a); spike((s*(EX+.19*cos(a)), -1.02, EZ+.02+.12*sin(a)), (s*(EX+.29*cos(a)+.04), -1.03, EZ+.01+.23*sin(a)), .026, .018, INK)
+@part('extra-bindi')
+def _(): ball((0, -.945, .47), (.062, .03, .068), AS, 3, smooth=True)
+@part('extra-jhumka')
+def _():
+    for s in (-1, 1):
+        x, y = s*1.14, -.20; ball((x, y, -.27), (.07,)*3, AS, 3, smooth=True); ball((x, y-.06, -.27), (.03,)*3, CS, 2, smooth=True)
+        lathe([(.02, .10), (.07, .09), (.125, .03), (.15, -.06), (.155, -.10), (.02, -.10)], 12, A, place((x, y, -.45)))
+        tube([(x+.155*cos(a), y+.155*sin(a), -.545) for a in [2*pi*i/18 for i in range(18)]], .02, AS, 6, True, True)
+        for i in range(8): a = 2*pi*(i+.5)/8; ball((x+.135*cos(a), y+.135*sin(a), -.60), (.032, .032, .04), AS, 2, smooth=True)
+@part('extra-bow')
+def _():
+    M = place((.62, -.86, .98), (0, .42, .25)); c = [ball((s*.21, 0, .0), (.21, .10, .17), A, 2, .02, (0, s*.12, 0), shape=lambda v, s=s: (v.x, v.y, v.z*(.55 + .55*max(0, .3+s*v.x)))) for s in (-1, 1)]
+    c += [spike((s*.03, .02, -.02), (s*.20, .02, -.34), .09, .04, A2, (0, 0, 0), ((0, .5), (.6, 1), (.9, .95))) for s in (-1, 1)] + [box(.065, .11, .08, A2, None, .4)]
+    for o in c: o.data.transform(M)
+@part('extra-flower')
+def _():
+    M = place((-.80, -.90, .64), (.1, -.1, -.45)); c = [ball((.15*cos(a), 0, .15*sin(a)), (.125, .05, .10), A if i % 2 else A2, 2, .02, (0, -a, 0)) for i, a in enumerate([2*pi*i/6 for i in range(6)])] + [ball((0, -.05, 0), (.085, .05, .085), B, 2, .03)]
+    for o in c: o.data.transform(M)
 
 # ---- camera and lights
 cam = link(bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))); S.camera = cam

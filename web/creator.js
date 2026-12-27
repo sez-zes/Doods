@@ -1,7 +1,7 @@
 /* The character creator: pick parts and colours, in either style. Uses act(), el() and $() from control.js. */
 const LOOK = 'look-out', TILE = 'look-tile';
 const creator = { id: null, look: null, slot: 'face', avatar: null };
-const COLOUR_NAMES = { skin: 'Skin', hair: 'Hair colour', eyes: 'Eye colour', lips: 'Lipstick', eyewear: 'Frame colour' };
+const COLOUR_NAMES = { skin: 'Skin', hair: 'Hair colour', eyes: 'Eye colour', lips: 'Lipstick', eyewear: 'Frame colour', hairb: 'Hair ties, bows and flowers' };
 $('c-motion').replaceChildren(...[...$('m-motion').options].map((o) => o.cloneNode(true)));
 
 /** Show the look on the big stage. */
@@ -50,11 +50,11 @@ function drawPick() {
 }
 function drawColours() {
   const { slot, look } = creator, key = Doods.slots[slot].colour;
-  const useless = !key || look[slot] === 'none' && slot !== 'ears' || (slot === 'lips' && look.lips !== 'full');
-  $('c-colours').hidden = useless;
-  if (useless) return $('c-colours').replaceChildren();
+  const useless = !key || look[slot] === 'none' && slot !== 'ears' || (slot === 'lips' && !['full', 'tinted'].includes(look.lips));
   // A hat has a row for each of its colours, everything else has one.
-  const rows = key === 'hat' ? Doods.hatColours[look.hat].map((name, i) => [['hat', 'hatb', 'hatc'][i], name]) : [[key, COLOUR_NAMES[key]]];
+  const rows = useless ? [] : key === 'hat' ? Doods.hatColours[look.hat].map((name, i) => [['hat', 'hatb', 'hatc'][i], name]) : [[key, COLOUR_NAMES[key]]];
+  if (['hair', 'extras'].includes(slot) && Doods.usesTie(look)) rows.push(['hairb', COLOUR_NAMES.hairb]);
+  $('c-colours').hidden = !rows.length;
   $('c-colours').replaceChildren(...rows.map(([k, name]) => colourRow(k, name)));
 }
 function colourRow(key, name) {
