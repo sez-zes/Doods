@@ -295,11 +295,29 @@ def fade_mat(lo, hi):
     c.color_ramp.elements[0].color = (0, 1, 0, 1); c.color_ramp.elements[1].color = (1, 0, 0, 1)
     l.new(g.outputs['Position'], x.inputs[0]); l.new(x.outputs['Z'], k.inputs['Value']); l.new(k.outputs[0], c.inputs[0])
     l.new(c.outputs[0], next(q for q in n if q.type == 'BSDF_PRINCIPLED').inputs['Base Color']); return m
+@part('hairside-broccoli', True)
 @part('hairside-mushroom', True)
 def _():
     # short sides that fade out in front of the ears
     o = ball((0, .02, .02), (RX*1.03, RY*1.03, RZ*1.03), fade_mat(-.10, .34), 4, 0); b = bmesh.new(); b.from_mesh(o.data)
     bmesh.ops.delete(b, geom=[f for f in b.faces if (lambda c: c.z < -.16 or c.y < -.70 + .5*max(0, .12-c.z))(f.calc_center_median())], context='FACES'); b.to_mesh(o.data); b.free()
+@part('hair-broccoli', True)
+def _():
+    # a heap of loose ringlets on top, tumbling over the forehead
+    random.seed(21); ball((0, .02, .62), (1.02, .94, .76), A3, 3, .04, shape=lambda c: (c.x, c.y, c.z if c.z > 0 else c.z*.35))
+    def curl(c, out_, r, th, m, spin):
+        c, out_ = Vector(c), Vector(out_).normalized(); u = out_.cross(Vector((0, 0, 1))); u = u.normalized() if u.length > .1 else Vector((1, 0, 0)); v = out_.cross(u)
+        n = 13; pts = []; rr = []
+        for i in range(n):
+            t = i/(n-1); a = spin + t*2*pi*.86; q = r*(1.25-.95*t**1.3); pts.append(c + (u*cos(a) + v*sin(a))*q + out_*(.16*sin(pi*t*.8))); rr.append(th*(.45 + 1.1*t if t < .5 else 1.0 - 1.75*(t-.5)))
+        tube(pts, rr, m, 6)
+    k = 0
+    for el_, n, r in ((6, 17, .18), (24, 16, .20), (43, 13, .205), (63, 8, .205), (86, 3, .20)):
+        for i in range(n):
+            e = rad(el_ + random.uniform(-5, 5)); a = 2*pi*(i + .5*(k % 2) + random.uniform(-.2, .2))/n; o = (cos(a)*cos(e), sin(a)*cos(e), sin(e)); front = max(0, -sin(a))
+            c = (o[0]*1.06, o[1]*(.98+.06*front), .60 + o[2]*.80 - (.12*front if el_ < 20 else 0) + random.uniform(-.04, .04))
+            curl(c, (o[0], o[1]-.35, o[2]+.1), r*random.uniform(.88, 1.15), .118, A if (i+k) % 3 else A2, random.uniform(0, 6.28))
+        k += 1
 @part('hair-mushroom', True)
 def _():
     # a wide, soft dome of strands that swirl out from the crown and end in a choppy fringe
