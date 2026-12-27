@@ -759,7 +759,9 @@ def _():
 # ---- eyewear
 def rims(P, m, r=.04):
     for s in (-1, 1): tube([(s*(EX+.02)+x*s, -1.13, EZ+z) for x, z in P], r, m, 8, True, True)
+BARE = False # under a turban the arms have nowhere to go, so every pair also comes without them
 def arms(m, x=.66, z=.18):
+    if BARE: return
     for s in (-1, 1): tube([(s*x, -1.10, EZ+z), (s*.92, -.86, EZ+z), (s*1.10, -.25, EZ+z*.8)], .04, m, 6)
 ring = lambda rx, rz, n: [(rx*cos(2*pi*i/n), rz*sin(2*pi*i/n)) for i in range(n)]
 @part('eyewear-round', True)
@@ -791,7 +793,13 @@ def _():
         F += [(0, 2, 3, 1), (len(V)-4, len(V)-3, len(V)-1, len(V)-2)]; mesh('band', V, F, m)
     edge = lambda x: (1-abs(x)**5)
     band(lambda x: .20+.15*edge(x), lambda x: -.10-.22*edge(x)+.13*math.exp(-(x/.13)**2), -1.15, .14, A); band(lambda x: .14+.13*edge(x), lambda x: -.05-.19*edge(x)+.12*math.exp(-(x/.15)**2), -1.20, .1, BS, .77)
-    for s in (-1, 1): tube([(s*.84, -.72, EZ+.05), (s*1.06, -.3, EZ+.06), (s*1.09, .1, EZ+.06)], .12, INKF, 6, flat=.3)
+    for s in () if BARE else (-1, 1): tube([(s*.84, -.72, EZ+.05), (s*1.06, -.3, EZ+.06), (s*1.09, .1, EZ+.06)], .12, INKF, 6, flat=.3)
+def bare(make):
+    def _():
+        global BARE
+        BARE = True; make(); BARE = False
+    return _
+for k in ('round', 'slim', 'square', 'shades', 'hearts', 'goggles'): L[f'eyewear-{k}-bare'] = (bare(L[f'eyewear-{k}'][0]), True)
 @part('eyewear-patch', True)
 def _():
     prism([(EX+x, EZ+z) for x, z in ((-.25, .22), (.27, .22), (.27, -.02), (.12, -.27), (-.08, -.27), (-.25, -.04))], -1.15, -1.06, A)

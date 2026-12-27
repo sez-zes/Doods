@@ -72,10 +72,10 @@ function lips(kind, m, [skin, colour, tongue, grills]) {
 const locks = (pts, f) => p('M' + pts.map((q) => q.join(' ')).join('L') + 'Z', f);
 const cap = 'M-182 10C-196 -110 -120 -192 0 -192C120 -192 196 -110 182 10L164 -14C158 -60 150 -80 134 -98'; // hair lying on the head, up to the fringe
 
-/** Glasses with straight sides: half the width and height of a lens, its corners and how thick the frame is. */
-const frames = (a, w, h, corner, thick) => {
+/** Glasses with straight sides: half the width and height of a lens, its corners, how thick the frame is, and if it has no arms. */
+const frames = (a, w, h, corner, thick, bare) => {
   const lens = (more) => `<rect x="${68 - w}" y="${8 - h}" width="${w * 2}" height="${h * 2}" rx="${corner}" ${more}/>`, arm = `M${68 + w} ${8 - h * 0.45}L176 -8`, bridge = `M${w - 68} ${4 - h * 0.3}Q0 ${-6 - h * 0.3} ${68 - w} ${4 - h * 0.3}`;
-  return both(lens(`fill="#fff" fill-opacity=".1" stroke-width="${thick + 11}"`) + lens(`fill="none" stroke="${a}" stroke-width="${thick}"`) + l(arm, thick + 9) + l(arm, thick - 1, a) + gloss(`M${80 - w} ${20 - h}L${94 - w} ${20 - h}`, 6)) + l(bridge, thick + 9) + l(bridge, thick - 1, a);
+  return both(lens(`fill="#fff" fill-opacity=".1" stroke-width="${thick + 11}"`) + lens(`fill="none" stroke="${a}" stroke-width="${thick}"`) + (bare ? '' : l(arm, thick + 9) + l(arm, thick - 1, a)) + gloss(`M${80 - w} ${20 - h}L${94 - w} ${20 - h}`, 6)) + l(bridge, thick + 9) + l(bridge, thick - 1, a);
 };
 /* Turbans: cloth wound round the head. A dome from one ear over the top to the other, with its folds drawn on. */
 const TURBAN = { w: 204, y: -14, top: -366, out: 40, peak: -128, n: 7, round: 0, slant: 0 };
@@ -227,12 +227,12 @@ const parts = {
   'hat-ottoman': ([a, b, c]) => p('M-86 -250L-54 -362C-42 -390 42 -390 54 -362L86 -250Z', b) + l('M-18 -372L-28 -300M22 -372L34 -300', 7, shade(b, 0.35)) + p('M-178 -84C-262 -110 -290 -190 -240 -242C-190 -290 190 -290 240 -242C290 -190 262 -110 178 -84C90 -124 -90 -124 -178 -84Z', a) +
     l('M-150 -98C-196 -150 -190 -220 -140 -266M-92 -112C-116 -170 -110 -230 -76 -274M92 -112C116 -170 110 -230 76 -274M150 -98C196 -150 190 -220 140 -266M-34 -116C-44 -170 -40 -230 -26 -276M34 -116C44 -170 40 -230 26 -276', 7, shade(a, 0.3)) + p('M-8 -180C-36 -240 -22 -310 18 -348C38 -300 36 -230 10 -180Z', '#fff') + e(0, -160, 25, 29, c),
   'hat-gele': ([a, b]) => fan(20, -130, 246, 84, 40, a, b, 11) + fan(-20, -130, 226, 80, -40, a, b, 11) + fan(8, -140, 212, 104, 4, a, a, 11) + wound(a, { round: 0.8, top: -232, slant: 0.05, n: 3 }) + l(`M${fold([-206, -24], -110, [206, -14], 0.8)}`, 21) + l(`M${fold([-206, -24], -110, [206, -14], 0.8)}`, 10, b),
-  'eyewear-round': ([a]) => both(e(68, 8, 54, 54, '#fff', 'fill-opacity=".22" stroke-width="22"') + e(68, 8, 54, 54, 'none', `stroke="${a}" stroke-width="10"`) + l('M122 2L176 -8', 19) + l('M122 2L174 -8', 9, a) + gloss('M40 -8Q46 -24 60 -28', 8)) + l('M-16 -2Q0 -12 16 -2', 19) + l('M-17 -2Q0 -11 17 -2', 9, a),
-  'eyewear-slim': ([a]) => frames(a, 54, 25, 9, 7),
-  'eyewear-square': ([a]) => frames(a, 53, 47, 14, 10),
-  'eyewear-shades': ([a]) => both(p('M2 -34H132C136 20 118 56 80 58C40 58 16 40 10 0Z', INK) + l('M126 -28L178 -12', 20) + l('M126 -27L176 -12', 10, a)) + p('M-142 -44H142V-22H-142Z', a, 'stroke-width="8"') + [-70, 70].map((x) => l(`M${x - 34} 14L${x - 12} -10M${x - 14} 22L${x + 14} -8`, 8, '#fff', 'opacity=".45"')).join(''),
-  'eyewear-hearts': ([a, , c]) => both(l('M126 -6L178 -12', 20) + l('M126 -6L176 -12', 10, a) + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, 'stroke-width="24"') + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, `stroke="${a}" stroke-width="11"`)) + [-70, 70].map((x) => gloss(`M${x - 40} -4Q${x - 38} -20 ${x - 26} -22`, 9)).join(''),
-  'eyewear-goggles': ([a, b]) => both(p('M130 -28L182 -34V30L130 40Z', INK)) + p('M-112 -58H112C152 -58 160 -30 156 6C152 48 124 66 84 66C48 66 30 40 0 40C-30 40 -48 66 -84 66C-124 66 -152 48 -156 6C-160 -30 -152 -58 -112 -58Z', a) + p('M-104 -38H104C130 -38 138 -18 134 6C130 34 112 46 84 46C54 46 34 20 0 20C-34 20 -54 46 -84 46C-112 46 -130 34 -134 6C-138 -18 -130 -38 -104 -38Z', b, 'stroke-width="7"') + l('M-100 16L-68 -20M-70 24L-34 -18', 11, '#fff', 'opacity=".6"'),
+  'eyewear-round': ([a], bare) => both(e(68, 8, 54, 54, '#fff', 'fill-opacity=".22" stroke-width="22"') + e(68, 8, 54, 54, 'none', `stroke="${a}" stroke-width="10"`) + (bare ? '' : l('M122 2L176 -8', 19) + l('M122 2L174 -8', 9, a)) + gloss('M40 -8Q46 -24 60 -28', 8)) + l('M-16 -2Q0 -12 16 -2', 19) + l('M-17 -2Q0 -11 17 -2', 9, a),
+  'eyewear-slim': ([a], bare) => frames(a, 54, 25, 9, 7, bare),
+  'eyewear-square': ([a], bare) => frames(a, 53, 47, 14, 10, bare),
+  'eyewear-shades': ([a], bare) => both(p('M2 -34H132C136 20 118 56 80 58C40 58 16 40 10 0Z', INK) + (bare ? '' : l('M126 -28L178 -12', 20) + l('M126 -27L176 -12', 10, a))) + p('M-142 -44H142V-22H-142Z', a, 'stroke-width="8"') + [-70, 70].map((x) => l(`M${x - 34} 14L${x - 12} -10M${x - 14} 22L${x + 14} -8`, 8, '#fff', 'opacity=".45"')).join(''),
+  'eyewear-hearts': ([a, , c], bare) => both((bare ? '' : l('M126 -6L178 -12', 20) + l('M126 -6L176 -12', 10, a)) + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, 'stroke-width="24"') + p('M70 70C22 38 6 12 12 -16C20 -50 58 -52 70 -22C82 -52 120 -50 128 -16C134 12 118 38 70 70Z', c, `stroke="${a}" stroke-width="11"`)) + [-70, 70].map((x) => gloss(`M${x - 40} -4Q${x - 38} -20 ${x - 26} -22`, 9)).join(''),
+  'eyewear-goggles': ([a, b], bare) => both((bare ? '' : p('M130 -28L182 -34V30L130 40Z', INK))) + p('M-112 -58H112C152 -58 160 -30 156 6C152 48 124 66 84 66C48 66 30 40 0 40C-30 40 -48 66 -84 66C-124 66 -152 48 -156 6C-160 -30 -152 -58 -112 -58Z', a) + p('M-104 -38H104C130 -38 138 -18 134 6C130 34 112 46 84 46C54 46 34 20 0 20C-34 20 -54 46 -84 46C-112 46 -130 34 -134 6C-138 -18 -130 -38 -104 -38Z', b, 'stroke-width="7"') + l('M-100 16L-68 -20M-70 24L-34 -18', 11, '#fff', 'opacity=".6"'),
   'eyewear-patch': ([a]) => l('M-132 -112L64 -14M100 6L176 40', 13) + p('M16 -34C46 -46 88 -44 114 -30C116 14 96 52 64 54C32 50 14 12 16 -34Z', a) + gloss('M36 -18Q48 -26 62 -26', 7),
   'extra-plaster': ([a]) => `<g transform="translate(116 66) rotate(-24)"><rect x="-36" y="-14" width="72" height="28" rx="14" fill="${a}" stroke-width="7"/><rect x="-12" y="-9" width="24" height="18" rx="3" fill="${shade(a, 0.25)}" stroke="none"/></g>`,
   'extra-freckles': ([a]) => both([[84, 58], [106, 50], [126, 60], [94, 76], [116, 78]].map(([x, y]) => e(x, y, 5, 5, a, n)).join('')),
@@ -278,7 +278,7 @@ Doods.doodle = (name, colours, edge) => {
   const [slot, kind, more] = name.split('-');
   if (edge && inside.test(name)) return '';
   const s = Doods.grownKinds.includes(slot) ? doodleGrown(slot, kind, more, colours[0]) : slot === 'face' ? p(face[kind]([0, 16, 46][more]), colours[0])
-    : slot === 'eyes' ? eyes[kind](colours[0]) : slot === 'lips' ? lips(kind, more, colours) : parts[name]?.(colours) ?? '';
+    : slot === 'eyes' ? eyes[kind](colours[0]) : slot === 'lips' ? lips(kind, more, colours) : parts[`${slot}-${kind}`]?.(colours, more === 'bare') ?? '';
   return `<g transform="translate(400 520)">${s}</g>`;
 };
 })();

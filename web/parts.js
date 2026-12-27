@@ -129,8 +129,11 @@ function layers(r) {
   if (TOP_EARS.includes(r.ears) && !line) ears();
   if (r.extras.includes('piercing') && r.ears !== 'none') add('extra-piercing', [own.extras.piercing], { group: 'earrings', shift: EAR_RINGS[r.ears] });
   if (r.extras.includes('earrings')) add('extra-earrings', [own.extras.earrings], { group: 'earrings' });
-  if (r.eyewear !== 'none') add(`eyewear-${r.eyewear}`, worn('eyewear'), { shade: true });
+  // A turban leaves the arms of glasses nowhere to go, so only the front is drawn, floating before the cloth.
+  const floats = TURBANS.includes(r.hat) && !['none', 'patch'].includes(r.eyewear);
+  if (r.eyewear !== 'none' && !floats) add(`eyewear-${r.eyewear}`, worn('eyewear'), { shade: true });
   if (r.hat !== 'none') add(`hat-${r.hat}`, worn('hat'), { group: 'hat', shade: !BANDS.includes(r.hat) });
+  if (floats) add(`eyewear-${r.eyewear}-bare`, worn('eyewear'), { shade: true });
   if (TOP_EARS.includes(r.ears) && line) ears(); // animal ears poke through a hat
   return out;
 }
