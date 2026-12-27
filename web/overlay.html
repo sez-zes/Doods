@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Doods overlay</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+#row{position:absolute;inset:auto 0 0;display:flex;justify-content:center;align-items:flex-end}
+.p{flex:0 1 min(420px,92vh);min-width:0;text-align:center}
+.a svg{display:block;width:100%;overflow:visible}
+.n{display:none;font:800 24px/1.25 "Segoe UI",system-ui,sans-serif;color:#fff;-webkit-text-stroke:6px #1d1633;paint-order:stroke fill;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 8px 8px}
+.names .n{display:block}
+</style></head><body><div id="row"></div>
+<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script>
+<script>
+// Options: ?person=<id> shows one person, ?names=1 adds name tags.
+const want = new URLSearchParams(location.search), only = want.get('person');
+const row = document.getElementById('row'), shown = new Map();
+let version;
+if (want.get('names') === '1') row.className = 'names';
+
+function draw(people) {
+  if (only) people = people.filter(p => p.id === only);
+  const ids = new Set(people.map(p => p.id));
+  for (const [id, x] of shown) if (!ids.has(id)) { x.avatar.remove(); x.box.remove(); shown.delete(id); }
+  for (const p of people) {
+    let x = shown.get(p.id);
+    if (!x) {
+      const box = document.createElement('div'), art = document.createElement('div'), name = document.createElement('div');
+      box.className = 'p'; art.className = 'a'; name.className = 'n'; box.append(art, name); row.append(box);
+      shown.set(p.id, x = { box, art, name });
+    }
+    const look = Doods.lookOf(p);
+    if (x.look !== look) {
+      if (x.avatar) x.avatar.remove();
+      x.look = look; x.avatar = Doods.make(x.art, p.avatar, { colour: p.colour }); x.muted = false;
+    }
+    if (x.muted !== p.muted) x.avatar.mute(x.muted = p.muted);
+    x.name.textContent = p.name;
+  }
+}
+(function connect() {
+  const ws = new WebSocket(`ws://${location.host}`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'state') {
+      if (version && m.version !== version) return location.reload(); // the app was updated
+      version = m.version;
+      Doods.useCustom(m.custom); draw(m.people);
+    }
+    if (m.type === 'move') for (const v of m.moves) shown.get(v.id)?.avatar.hear(v.level, v.mouth);
+  };
+  ws.onclose = () => { draw([]); setTimeout(connect, 1500); }; // comes back by itself when the app restarts
+})();
+</script></body></html>

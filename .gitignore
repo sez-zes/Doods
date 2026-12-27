@@ -1,0 +1,9 @@
+# Private to this PC: the bot token, your settings, your own avatars, logs
+data/
+.env*
+
+# Downloaded or built, not source
+node_modules/
+runtime/
+*.zip
+*.log

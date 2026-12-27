@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doods control</title><link rel="stylesheet" href="/control.css"></head><body>
+<header><h1>Doods</h1><p id="status" role="status">Starting…</p></header>
+<p id="offline" class="alert" hidden>The app has stopped. Run start.bat again and this page will reconnect.</p>
+<main>
+<section id="bot"><h2>1. Connect your bot</h2>
+  <div id="bot-off">
+    <ol>
+      <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and choose <b>New Application</b>. Any name works.</li>
+      <li>Open the <b>Bot</b> page on the left, choose <b>Reset Token</b> and copy the token.</li>
+      <li>Paste it here. It stays on this PC. Treat it like a password and never show it on stream.</li>
+    </ol>
+    <form id="login"><label for="token">Bot token</label><div class="line"><input id="token" type="password" autocomplete="off" spellcheck="false"><button class="main">Connect</button></div></form>
+  </div>
+  <div id="bot-on" hidden><p><b id="bot-name"></b> is connected.</p>
+    <div class="line"><a id="invite" class="button" target="_blank" rel="noopener">Add it to a server</a><button id="forget">Remove this bot</button></div></div>
+  <p id="bot-error" class="alert" role="alert" hidden></p>
+</section>
+<section><h2>2. Pick the voice channel</h2>
+  <p id="no-channels">Your voice channels appear here once the bot is connected and added to a server.</p>
+  <div id="channels"></div>
+  <div class="line try"><button id="demo"></button><label id="speakers-line" hidden><input type="checkbox" id="speakers"> Sam has no headset, so Alex leaks into Sam's mic</label></div>
+</section>
+<section class="wide"><h2>3. Choose who gets which avatar</h2>
+  <p id="nobody">Nobody is here yet. People appear when they are in the voice channel.</p>
+  <div id="people"></div>
+  <div class="mine"><h3>Your own avatars</h3><p id="no-mine">Turn any picture into an avatar that talks.</p>
+    <div id="mine"></div><button id="make" class="main">Make an avatar</button></div>
+  <label><input type="checkbox" id="leak"> Ignore other people's voices leaking into someone's mic</label>
+</section>
+<section class="wide"><h2>4. Add it to OBS</h2>
+  <ol><li>In OBS, under <b>Sources</b>, choose <b>+</b> and then <b>Browser</b>.</li>
+  <li>Paste the link below as the URL. Set the width to 1920 and the height to 500.</li>
+  <li>Drag it where you want it. The background is already transparent.</li></ol>
+  <div class="line"><input id="link" readonly aria-label="OBS link for everyone"><button id="copy" class="main">Copy link</button></div>
+  <label><input type="checkbox" id="names"> Show name tags</label>
+  <p>To place people one by one, use <b>Copy OBS link</b> on their card and add one Browser source each.</p>
+</section>
+</main>
+<dialog id="maker" aria-labelledby="maker-title"><form id="maker-form">
+  <h2 id="maker-title">Make an avatar</h2>
+  <div class="maker">
+    <div><div id="stage" class="art" tabindex="0" aria-label="Preview. With one picture, drag or use the arrow keys to place the mouth."></div>
+      <p id="stage-note" class="note"></p><button type="button" id="talk">Make it talk</button></div>
+    <div class="fields">
+      <label class="stack">Name<input id="m-name" maxlength="40" autocomplete="off"></label>
+      <fieldset><legend>How will the mouth move?</legend>
+        <label><input type="radio" name="kind" value="one" checked> Use one picture and add a mouth to it</label>
+        <label><input type="radio" name="kind" value="many"> I have a picture for each mouth</label></fieldset>
+      <div id="slots"></div>
+      <div id="mouth-fields">
+        <label class="field">Mouth size<input id="m-size" type="range" min="0.2" max="4" step="0.05"></label>
+        <label class="field">Mouth tilt<input id="m-tilt" type="range" min="-60" max="60" step="1"></label>
+        <label class="field"><input id="m-cover" type="checkbox"> Cover the mouth in the picture with <input id="m-colour" type="color" aria-label="Cover colour"></label>
+      </div>
+      <label class="stack">Movement<select id="m-motion"><option value="bounce">Bounce</option><option value="squash">Squash and stretch</option><option value="sway">Sway</option><option value="shake">Shake when loud</option><option value="float">Float</option></select></label>
+      <label class="stack">Give it to<select id="m-give"></select></label>
+    </div>
+  </div>
+  <p id="maker-error" class="alert" role="alert" hidden></p>
+  <div class="line end"><button type="button" id="maker-cancel">Cancel</button><button class="main" id="maker-save">Save avatar</button></div>
+</form></dialog>
+<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script><script src="/control.js"></script><script src="/maker.js"></script></body></html>

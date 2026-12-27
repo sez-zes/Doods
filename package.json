@@ -1,0 +1,20 @@
+{
+  "name": "doods",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Talking avatars for people in a Discord voice channel, shown in OBS",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --experimental-test-module-mocks --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=24.17.0"
+  },
+  "dependencies": {
+    "@discordjs/voice": "1.0.0-dev.1798070534-0dd570ad2",
+    "discord.js": "14.29.0",
+    "opus-decoder": "^0.7.12",
+    "ws": "^8.23.0"
+  }
+}
