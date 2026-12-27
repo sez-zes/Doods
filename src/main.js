@@ -91,11 +91,12 @@ function publish() { pending ??= setTimeout(() => { pending = null; send(state()
 const hosts = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const local = (req, needOrigin) => hosts.has(req.headers.host) &&
   (req.headers.origin ? hosts.has(req.headers.origin.replace('http://', '')) : !needOrigin);
-const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/custom.js': 'custom.js', '/maker.js': 'maker.js' };
+const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/custom.js': 'custom.js', '/part-boxes.js': 'part-boxes.js', '/parts.js': 'parts.js', '/doodle-parts.js': 'doodle-parts.js', '/creator.js': 'creator.js', '/maker.js': 'maker.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
 for (const who of fs.readdirSync(path.join(ROOT, 'web', 'characters'))) {
   for (const f of fs.readdirSync(path.join(ROOT, 'web', 'characters', who))) if (f.endsWith('.webp')) PAGES[`/characters/${who}/${f}`] = `characters/${who}/${f}`;
 }
+for (const f of fs.readdirSync(path.join(ROOT, 'web', 'parts'))) if (f.endsWith('.webp')) PAGES[`/parts/${f}`] = `parts/${f}`;
 
 const actions = {
   async login({ token }) {

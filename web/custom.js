@@ -21,8 +21,12 @@ const fit = (d) => {
 };
 const mouthPlace = (d) => { const f = fit(d); return `translate(${f.x + d.mouth.x * f.w} ${f.y + d.mouth.y * f.h}) rotate(${d.mouth.tilt}) scale(${d.mouth.size})`; };
 
-/** d: a saved avatar. url(slot) gives the address of one of its pictures. */
+/** d: a saved avatar, made from pictures or from a recipe of parts. url(slot) gives the address of one of its pictures. */
 function define(d, url = (slot) => `/custom/${d.id}/${slot}.png?v=${d.rev}`) {
+  if (d.recipe) {
+    Doods.cast[d.id] = { name: d.name, what: 'Yours', custom: true, rev: d.rev, ...Doods.lookEntry(d.recipe, d) };
+    return;
+  }
   const f = fit(d), have = new Set(d.pictures);
   const picture = (slot) => `<image href="${esc(url(slot))}" x="${f.x - d.crop.x * f.k}" y="${f.y - d.crop.y * f.k}" width="${d.width * f.k}" height="${d.height * f.k}" preserveAspectRatio="none"/>`;
   const drawing = () => {
@@ -46,5 +50,5 @@ function useCustom(list) {
   for (const d of list) if (Doods.cast[d.id]?.rev !== d.rev) define(d);
 }
 const lookOf = (p) => `${p.avatar} ${p.colour} ${Doods.cast[p.avatar]?.rev ?? ''}`;
-Object.assign(Doods, { define, useCustom, lookOf, fit, mouthPlace });
+Object.assign(Doods, { motions, define, useCustom, lookOf, fit, mouthPlace });
 })();

@@ -31,3 +31,11 @@ test('one damaged avatar folder does not hide the others', () => {
   fs.mkdirSync(path.join(dir, 'my-00000000')); fs.writeFileSync(path.join(dir, 'my-00000000', 'avatar.json'), '{');
   assert.deepEqual(new AvatarStore(dir).list().map((d) => d.name), ['Good']);
 });
+test('a character made from parts is saved as a recipe, without pictures', () => {
+  const dir = folder(), a = new AvatarStore(dir);
+  const id = a.save({ name: 'Rio', motion: 'float', recipe: { style: '3d', face: 'round', hat: '../x', nose: 5, extras: ['blush', '<b>'], colours: { skin: '#E0A070', hair: 'url(x)' } } });
+  const [d] = new AvatarStore(dir).list();
+  assert.deepEqual([d.id, d.name, d.motion, d.pictures], [id, 'Rio', 'float', []]);
+  assert.deepEqual(d.recipe, { style: '3d', face: 'round', extras: ['blush'], colours: { skin: '#E0A070' } });
+  assert.deepEqual(fs.readdirSync(path.join(dir, id)), ['avatar.json']);
+});

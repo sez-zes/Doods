@@ -1,5 +1,6 @@
 // Avatars people made themselves. Each one is a folder in data/avatars with
 // avatar.json and its pictures, so it can be copied to another PC as it is.
+// Characters put together in the app have no pictures, only a recipe of parts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -12,7 +13,18 @@ const MAX_PICTURE = 8_000_000;
 
 const number = (v, low, high, normal) => (Number.isFinite(v) ? Math.max(low, Math.min(high, v)) : normal);
 
+/** Which parts a character is made of. The pages know the parts; here only the shape is checked. */
+function cleanRecipe(r) {
+  const word = (v) => typeof v === 'string' && /^[a-z0-9]{1,20}$/.test(v), key = (k) => /^[a-z]{1,20}$/.test(k), out = {};
+  for (const [k, v] of Object.entries(r).slice(0, 40)) if (key(k) && word(v)) out[k] = v;
+  out.extras = Array.isArray(r.extras) ? r.extras.filter(word).slice(0, 20) : [];
+  out.colours = Object.fromEntries(Object.entries(r.colours ?? {}).slice(0, 20).filter(([k, v]) => key(k) && /^#[0-9a-f]{6}$/i.test(v)));
+  return out;
+}
+
 function clean(d) {
+  const looks = { name: String(d.name ?? '').trim().slice(0, 40) || 'My avatar', motion: MOTIONS.includes(d.motion) ? d.motion : 'bounce' };
+  if (d.recipe && typeof d.recipe === 'object') return { ...looks, recipe: cleanRecipe(d.recipe) };
   const mouth = d.mouth && {
     x: number(d.mouth.x, 0, 1, 0.5), y: number(d.mouth.y, 0, 1, 0.5),
     size: number(d.mouth.size, 0.1, 5, 1), tilt: number(d.mouth.tilt, -90, 90, 0),
@@ -22,8 +34,7 @@ function clean(d) {
   const c = d.crop ?? {};
   const x = number(c.x, 0, width - 1, 0), y = number(c.y, 0, height - 1, 0);
   return {
-    name: String(d.name ?? '').trim().slice(0, 40) || 'My avatar',
-    motion: MOTIONS.includes(d.motion) ? d.motion : 'bounce',
+    ...looks,
     mouth: mouth || null, width, height,
     crop: { x, y, w: number(c.w, 1, width - x, width - x), h: number(c.h, 1, height - y, height - y) },
   };
@@ -39,7 +50,7 @@ export class AvatarStore {
       try {
         const d = JSON.parse(fs.readFileSync(path.join(dir, id, 'avatar.json'), 'utf8'));
         const pictures = SLOTS.filter((s) => fs.existsSync(path.join(dir, id, `${s}.png`)));
-        if (!pictures.includes('rest')) throw new Error('rest.png is missing');
+        if (!d.recipe && !pictures.includes('rest')) throw new Error('rest.png is missing');
         this.#all.set(id, { id, ...clean(d), pictures, rev: number(d.rev, 0, Infinity, 0) });
       } catch (e) { log('could not read avatar', id, e.message); }
     }
@@ -53,13 +64,13 @@ export class AvatarStore {
     if (id !== undefined && !this.has(id)) throw new Error('That avatar no longer exists.');
     const files = new Map();
     for (const slot of SLOTS) {
-      if (!pictures?.[slot]) continue;
+      if (details.recipe || !pictures?.[slot]) continue;
       const data = Buffer.from(String(pictures[slot]).replace(/^data:image\/png;base64,/, ''), 'base64');
       if (!data.subarray(0, 8).equals(PNG)) throw new Error('One of the pictures could not be read.');
       if (data.length > MAX_PICTURE) throw new Error('One of the pictures is too large.');
       files.set(slot, data);
     }
-    if (!files.has('rest')) throw new Error('Add a picture first.');
+    if (!details.recipe && !files.has('rest')) throw new Error('Add a picture first.');
 
     id ??= `my-${randomBytes(4).toString('hex')}`;
     const avatar = { ...clean(details), rev: Date.now() };

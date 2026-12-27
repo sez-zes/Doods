@@ -1,0 +1,213 @@
+/* Mix-and-match characters. A look is a small recipe: a style, one option per slot and a few colours.
+   Both styles share the same layers, in the same places on an 800 x 800 sheet:
+     '3d'      web/parts/<layer>.webp, rendered with open colours and coloured in here (see tint)
+     'doodle'  the drawings in doodle-parts.js */
+(() => {
+const { sin, max, min, round } = Math;
+const SHEET = 800, FLOOR = 412;
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, k) => '#' + hex(a).map((v, i) => round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+
+/* ---- what can be picked. `colour` is what an option starts with until the person picks their own ---- */
+const slots = {
+  face: { name: 'Face', colour: 'skin', options: { round: 'Round', square: 'Square', pointy: 'Pointy', chubby: 'Chubby' } },
+  ears: { name: 'Ears', colour: 'skin', options: { person: 'Person', pointy: 'Elf', cat: 'Cat', bear: 'Bear', bunny: 'Bunny', none: 'None' } },
+  eyes: { name: 'Eyes', colour: 'eyes', options: { big: 'Shiny', wide: 'Wide', sleepy: 'Sleepy', fierce: 'Fierce', dot: 'Dots' } },
+  eyewear: { name: 'Eyewear', colour: 'eyewear', options: { none: 'None', round: 'Round glasses', shades: 'Shades', hearts: 'Hearts', goggles: 'Goggles', patch: 'Eye patch' } },
+  nose: { name: 'Nose', options: { button: 'Button', snout: 'Snout', clown: 'Clown', none: 'None' } },
+  lips: { name: 'Lips', colour: 'lips', options: { smile: 'Smile', grin: 'Big grin', full: 'Lipstick', fangs: 'Fangs', buck: 'Buck teeth' } },
+  hair: { name: 'Hair', colour: 'hair', options: { none: 'None', spiky: 'Spiky', swoop: 'Quiff', curly: 'Curly', long: 'Long', buns: 'Buns', mohawk: 'Mohawk' } },
+  beard: { name: 'Beard', colour: 'hair', options: { none: 'None', moustache: 'Moustache', goatee: 'Goatee', full: 'Full beard' } },
+  hat: { name: 'Headgear', colour: 'hat', options: { none: 'None', cap: 'Cap', beanie: 'Beanie', headphones: 'Headset', crown: 'Crown', straw: 'Straw hat', wizard: 'Wizard hat', horns: 'Horns' } },
+  extras: { name: 'Accessories', many: true, options: { earrings: 'Earrings', plaster: 'Plaster', freckles: 'Freckles', blush: 'Blush', scar: 'Scar' } },
+};
+const swatches = {
+  skin: ['#ffe0c7', '#f3c4a0', '#e0a070', '#b97a4e', '#8a5534', '#5c3823', '#7cc55b', '#6fb7e8', '#b08be0', '#f28fb0', '#a9a4b8', '#f2994a'],
+  hair: ['#1c1820', '#4a2a1c', '#8a4f2a', '#d9a441', '#f4e3b0', '#c1432f', '#9a9aa8', '#ef6fa8', '#7c4dbd', '#2f8fd0', '#2fa37a', '#ffffff'],
+  eyes: ['#16121f', '#5a3420', '#2f7fd0', '#2f9a55', '#8a4fd0', '#d23c3c', '#e8a020', '#6a7080'],
+  lips: ['#d6365a', '#a3203c', '#f0708c', '#c46a4a', '#7a2f6a', '#1f1a28', '#2f7fd0', '#ff8a3c'],
+  hat: ['#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#6a4bc0', '#ef6fa8', '#26222e', '#f4efe6'],
+  eyewear: ['#26222e', '#d8202c', '#2f6fd0', '#1f9e8f', '#ffc83d', '#ef6fa8', '#8a4f2a', '#f4efe6'],
+};
+const own = { // [main, second, third] for things that come in their own colours
+  hat: { cap: ['#d8202c', '#ffd84d', '#ffffff'], beanie: ['#2f8f86', '#ffc83d', '#ffffff'], straw: ['#f3cf6e', '#d8202c', '#ffffff'], wizard: ['#5b45b0', '#ffd84d', '#ffffff'],
+    crown: ['#ffc52e', '#d8202c', '#2f7fe0'], headphones: ['#e0364a', '#5ff0d8', '#ffffff'], horns: ['#d8202c', '#5a1622', '#ffffff'] },
+  eyewear: { round: ['#26222e', '#ffffff', '#ffffff'], shades: ['#26222e', '#ffffff', '#ffffff'], hearts: ['#ff5c8a', '#ffffff', '#e0205c'], goggles: ['#26222e', '#ff9f43', '#ffffff'], patch: ['#26222e', '#ffffff', '#ffffff'] },
+  extras: { earrings: '#ffc52e', plaster: '#fff3df', freckles: null, blush: '#ff6f86', scar: null },
+};
+const plain = { skin: '#f3c4a0', hair: '#4a2a1c', eyes: '#16121f', lips: '#d6365a' };
+/** The colour a slot shows now: the picked one, or the one the option comes with. */
+const colourOf = (r, key) => r.colours[key] ?? plain[key] ?? own[key]?.[r[key]]?.[0] ?? '#26222e';
+
+const start = { style: '3d', face: 'round', ears: 'person', eyes: 'big', eyewear: 'none', nose: 'button', lips: 'smile', hair: 'spiky', beard: 'none', hat: 'none', extras: [], colours: {} };
+/** Fill gaps and drop anything this version doesn't know, so an old or edited recipe still shows. */
+function tidy(r = {}) {
+  const t = { ...start, style: r.style === 'doodle' ? 'doodle' : '3d', extras: (r.extras ?? []).filter((x) => x in slots.extras.options), colours: {} };
+  for (const s in slots) if (s !== 'extras' && Object.hasOwn(slots[s].options, r[s])) t[s] = r[s];
+  for (const k in swatches) if (/^#[0-9a-f]{6}$/i.test(r.colours?.[k])) t.colours[k] = r.colours[k].toLowerCase();
+  return t;
+}
+function random(style) {
+  const pick = (a) => a[Math.random() * a.length | 0], r = { style, extras: [], colours: {} };
+  for (const s in slots) if (s !== 'extras') r[s] = pick(Object.keys(slots[s].options));
+  // Dice alone cover every face in stuff, so leave some slots empty more often.
+  for (const [s, k] of [['eyewear', 0.5], ['hat', 0.4], ['beard', 0.6]]) if (Math.random() < k) r[s] = 'none';
+  for (const s of ['nose']) if (Math.random() < 0.6 || r[s] === 'none') r[s] = 'button';
+  if (r.ears === 'none') r.ears = 'person';
+  if (['cat', 'bear', 'bunny'].includes(r.ears) && Math.random() < 0.7) r.nose = 'snout';
+  for (const x in slots.extras.options) if (Math.random() < 0.15) r.extras.push(x);
+  for (const k of ['skin', 'hair', 'eyes', 'lips']) r.colours[k] = pick(swatches[k]);
+  if (Math.random() < 0.6) r.colours.skin = pick(swatches.skin.slice(0, 6));
+  if (Math.random() < 0.6) r.colours.eyes = swatches.eyes[0];
+  if (Math.random() < 0.5) r.colours.hat = pick(swatches.hat);
+  return tidy(r);
+}
+
+/* ---- the layers of a look, from back to front ---- */
+const JAW = { rest: 0, mm: 0, ee: 1, eh: 1, ah: 2, oh: 2 }, DROP = [0, 7, 24];
+const TOP_EARS = ['cat', 'bear', 'bunny'];
+const HAT_LINE = { cap: 408, beanie: 432, straw: 436, wizard: 436 }; // hair above this is inside the hat
+function layers(r) {
+  const c = (key) => colourOf(r, key), skin = c('skin'), hair = c('hair'), line = HAT_LINE[r.hat];
+  const dark = mix(skin, '#4a1a10', 0.45), tie = '#f0476a', out = [];
+  // Curls are wider than a hat, so under one only the curls at the sides are drawn.
+  const curls = r.hair === 'curly' && line, style = curls ? 'curlhat' : r.hair, cut = curls ? undefined : line;
+  const add = (name, colours, more) => { if (!name.endsWith('-none')) out.push({ name, colours, ...more }); };
+  const ears = () => add(`ears-${r.ears}`, [skin, mix(skin, '#ff7f8f', 0.6)], { split: true, ears: true });
+  const worn = (slot) => { const o = own[slot][r[slot]] ?? []; return [c(slot), o[1], o[2]]; };
+  add(`hairback-${style}`, [hair, tie], { group: 'hairback', cut });
+  if (!TOP_EARS.includes(r.ears)) ears();
+  out.push({ colours: [skin], mouths: (m) => `face-${r.face}-${JAW[m]}`, face: true });
+  out.push({ shadow: true });
+  for (const x of r.extras) if (x !== 'earrings') add(`extra-${x}`, [own.extras[x] ?? dark]);
+  add(`nose-${r.nose}`, [r.nose === 'snout' ? mix(skin, '#ffffff', 0.55) : r.nose === 'clown' ? '#e8243c' : mix(skin, '#ff6a5a', 0.14)]);
+  add(`beard-${r.beard}`, [hair], { drop: r.beard !== 'moustache', shade: r.beard === 'moustache' });
+  out.push({ colours: [skin, c('lips'), '#ef5f6b'], mouths: (m) => `lips-${r.lips}-${m}`, inner: true });
+  add(`eyes-${r.eyes}`, [c('eyes')], { eye: 'open', inner: true });
+  add('eyes-shut', [c('eyes')], { eye: 'shut', inner: true });
+  add(r.eyes === 'fierce' ? 'brow-fierce' : 'brow-soft', [hair], { group: 'brow', inner: true });
+  add(`hair-${style}`, [hair, tie], { cut, shade: true });
+  if (TOP_EARS.includes(r.ears) && !line) ears();
+  if (r.extras.includes('earrings')) add('extra-earrings', [own.extras.earrings], { group: 'earrings' });
+  if (r.eyewear !== 'none') add(`eyewear-${r.eyewear}`, worn('eyewear'), { shade: true });
+  if (r.hat !== 'none') add(`hat-${r.hat}`, worn('hat'), { group: 'hat', shade: r.hat !== 'headphones' });
+  if (TOP_EARS.includes(r.ears) && line) ears(); // animal ears poke through a hat
+  return out;
+}
+
+/* ---- the 3D look: colour the pictures in ---- */
+const LINEAR = Float32Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
+const SCREEN = Uint8ClampedArray.from({ length: 4097 }, (_, i) => 255 * (i / 4096 <= 0.0031308 ? i / 4096 * 12.92 : 1.055 * (i / 4096) ** (1 / 2.4) - 0.055));
+const raw = new Map(), coloured = new Map();
+const box = (name) => Doods.partBoxes[name];
+const load = (name) => {
+  if (!raw.has(name)) raw.set(name, (async () => { const i = new Image(); i.src = `/parts/${name}.webp`; await i.decode(); return i; })());
+  return raw.get(name);
+};
+/** Red, green and blue in the picture stand for the first, second and third colour. What they share is shine. */
+function tint(img, colours) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height), px = data.data;
+  const [a, b, d] = [0, 1, 2].map((i) => hex(colours[i] ?? '#808080').map((v) => LINEAR[v]));
+  for (let i = 0; i < px.length; i += 4) {
+    if (!px[i + 3]) continue;
+    const x = LINEAR[px[i]], y = LINEAR[px[i + 1]], z = LINEAR[px[i + 2]], s = min(x, y, z), p = x - s, q = y - s, t = z - s;
+    for (let k = 0; k < 3; k++) px[i + k] = SCREEN[min(1, s + p * a[k] + q * b[k] + t * d[k]) * 4096 | 0];
+  }
+  g.putImageData(data, 0, 0); return c;
+}
+const keyOf = (name, colours) => `${name} ${colours.filter(Boolean).join(' ')}`;
+/** Make a picture once, then put it in every avatar that is waiting for it. */
+function bake(key, make) {
+  if (coloured.has(key)) return coloured.get(key);
+  const entry = { url: null }; coloured.set(key, entry);
+  entry.done = (async () => {
+    entry.canvas = await make();
+    const blob = await new Promise((ok) => entry.canvas.toBlob(ok));
+    entry.url = URL.createObjectURL(blob);
+    document.querySelectorAll(`image[data-bake="${CSS.escape(key)}"]`).forEach((i) => i.setAttribute('href', entry.url));
+  })().catch((e) => { coloured.delete(key); console.error('could not make', key, e); });
+  return entry;
+}
+const picture = (name, colours) => {
+  const b = box(name); if (!b) return '';
+  const key = keyOf(name, colours);
+  return image(key, bake(key, async () => tint(await load(name), colours)), b);
+};
+const image = (key, entry, [x, y, w, h]) => `<image data-bake="${key}"${entry.url ? ` href="${entry.url}"` : ''} x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+/** Hats, hair and glasses drop a soft shadow on the face, which ties the separate pictures together. */
+function shadow(list, face) {
+  const cast = list.filter((l) => l.shade && box(l.name)), f = box(face);
+  if (!cast.length || !f) return '';
+  const key = `shadow ${face} ${cast.map((l) => l.name + (l.cut ?? '')).join(' ')}`;
+  return image(key, bake(key, async () => {
+    const c = document.createElement('canvas'); c.width = f[2]; c.height = f[3];
+    const g = c.getContext('2d'), pics = await Promise.all(cast.map((l) => load(l.name)));
+    cast.forEach((l, i) => {
+      const [x, y, w, h] = box(l.name), flat = document.createElement('canvas'); flat.width = w; flat.height = h;
+      const fg = flat.getContext('2d'), skip = l.cut ? max(0, l.cut - y) : 0;
+      if (skip < h) fg.drawImage(pics[i], 0, skip, w, h - skip, 0, skip, w, h - skip);
+      fg.globalCompositeOperation = 'source-in'; fg.fillStyle = '#2a0f1c'; fg.fillRect(0, 0, w, h);
+      g.filter = 'blur(9px)'; g.globalAlpha = 0.42; g.drawImage(flat, x - f[0], y - f[1] + 15);
+    });
+    g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(await load(face), 0, 0);
+    return c;
+  }), f);
+}
+
+/* ---- both styles: put the layers together ---- */
+/** How big the look can be drawn, so tall hats and long beards still fit. */
+function size(r, list) {
+  const all = list.flatMap((l) => (l.shadow ? [] : l.mouths ? [l.mouths('ah')] : [l.name]).map((n) => [box(n), l])).filter(([b]) => b);
+  const top = min(...all.map(([b, l]) => max(b[1], l.cut ?? 0))), bottom = max(...all.map(([b, l]) => b[1] + b[3] + (l.drop ? DROP[2] : 0)));
+  const k = min(0.8, 436 / (bottom - top));
+  return { k, x: 200 - SHEET / 2 * k, y: FLOOR - bottom * k };
+}
+let drawings = 0; // clip paths need a name no other avatar on the page uses
+const shown = (kind, key, first, s) => `<g data-${kind}="${key}"${key === first ? '' : ' display="none"'}>${s}</g>`;
+/** still: only what shows while the face is resting, for the small pictures in the creator. */
+function drawing(r, still = false) {
+  const list = layers(r), flat = r.style === 'doodle', edge = Doods.drawingEdge();
+  if (edge && !flat) return '';
+  const draw = (name, colours) => (flat ? Doods.doodle(name, colours, edge) : picture(name, colours));
+  const { k, x, y } = size(r, list), mouths = still ? ['rest'] : Doods.mouths, id = `doods-${++drawings}`;
+  const body = list.map((l) => {
+    if (edge && l.inner) return '';
+    if (l.shadow) return flat || still ? '' : shadow(list, `face-${r.face}-0`);
+    let s;
+    if (l.mouths) s = mouths.map((m) => shown('mouth', m, 'rest', draw(l.mouths(m), l.colours))).join('');
+    else if (l.eye) return still && l.eye === 'shut' ? '' : shown('eye', l.eye, 'open', draw(l.name, l.colours));
+    else if (l.split) {
+      const half = draw(l.name, l.colours), clip = (side) => `<g clip-path="url(#${id}-${side})">${half}</g>`;
+      return `<g data-m="earL">${clip('left')}</g><g data-m="earR">${clip('right')}</g>`;
+    } else s = draw(l.name, l.colours);
+    if (l.drop && !still) s = mouths.map((m) => shown('mouth', m, 'rest', `<g transform="translate(0 ${DROP[JAW[m]]})">${s}</g>`)).join('');
+    if (l.cut) s = `<g clip-path="url(#${id}-cut)">${s}</g>`;
+    return l.group ? `<g data-m="${l.group}">${s}</g>` : s;
+  }).join('');
+  const clips = `<defs><clipPath id="${id}-left"><rect x="-200" y="-200" width="600" height="1200"/></clipPath><clipPath id="${id}-right"><rect x="400" y="-200" width="600" height="1200"/></clipPath>` +
+    (HAT_LINE[r.hat] ? `<clipPath id="${id}-cut"><rect x="-200" y="${HAT_LINE[r.hat]}" width="1200" height="800"/></clipPath>` : '') + '</defs>';
+  return `<g transform="translate(${x} ${y}) scale(${k})" stroke-width="10">${clips}${body}</g>`;
+}
+
+const turn = (a, x, y) => `rotate(${a} ${x} ${y})`;
+/** The entry for the cast in avatars.js. */
+function entry(recipe, { motion = 'bounce', still = false } = {}) {
+  const r = tidy(recipe), high = TOP_EARS.includes(r.ears);
+  return {
+    colours: [['none', 'none', 'none']],
+    draw: () => `<g data-m="all">${drawing(r, still)}</g>`,
+    move: (s) => {
+      const hat = Doods.hatLag(s), ear = high ? sin(s.t * 1.3) * 1.5 + (hat - s.k) * 16 + hat * 4 : sin(s.t * 11) * s.v * 4;
+      return {
+        all: Doods.motions[motion](s),
+        hat: `translate(0 ${-max(-0.05, hat) * (r.hat === 'headphones' ? 0 : 22)}) ${turn((hat - s.k) * (r.hat === 'headphones' ? 0 : 5), 400, 420)}`,
+        brow: `translate(0 ${-max(0, s.k) * 14})`, hairback: turn(sin(s.t * 2.6) * s.w * 2, 400, 480), earrings: turn(sin(s.t * 7) * s.w * 1.2, 400, 480),
+        earL: turn(high ? -ear : ear, high ? 320 : 230, high ? 400 : 520), earR: turn(high ? ear : -ear, high ? 480 : 570, high ? 400 : 520),
+      };
+    },
+  };
+}
+Object.assign(Doods, { slots, swatches, colourOf, tidy, randomLook: random, lookEntry: entry, mix });
+})();

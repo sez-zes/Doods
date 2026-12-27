@@ -13,6 +13,8 @@ function lag(s) {
   return (s.hat += s.hatSpeed * dt);
 }
 
+Doods.hatLag = lag; // also for parts.js
+
 const characters = {
   monkey: {
     name: 'Strawhat', what: 'Monkey', act: 'The hat lands a moment after the head', pitch: 160,

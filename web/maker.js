@@ -126,7 +126,7 @@ function drawSlots() {
 
 async function openMaker(saved) {
   Object.assign(maker, { id: saved?.id ?? null, sources: {}, built: null, pickedColour: Boolean(saved?.mouth?.cover), mouth: { x: 0.5, y: 0.6, size: 1, tilt: 0, ...saved?.mouth } });
-  $('maker-title').textContent = saved ? `Edit ${saved.name}` : 'Make an avatar';
+  $('maker-title').textContent = saved ? `Edit ${saved.name}` : 'Use my own pictures';
   $('m-name').value = saved?.name ?? '';
   $('m-motion').value = saved?.motion ?? 'bounce';
   $('m-size').value = maker.mouth.size; $('m-tilt').value = maker.mouth.tilt;
@@ -185,7 +185,7 @@ function drawMine(s) {
     if (!c) {
       const art = el('div', { className: 'art' }), used = el('div', { className: 'note' });
       const edit = el('button', { textContent: 'Edit' }), del = el('button', { textContent: 'Delete' });
-      edit.onclick = () => openMaker(d);
+      edit.onclick = () => (d.recipe ? openCreator(d) : openMaker(d));
       del.onclick = () => {
         if (del.dataset.sure) return act('deleteAvatar', { id: d.id });
         del.dataset.sure = '1'; del.textContent = 'Really delete?';
