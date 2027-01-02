@@ -17,7 +17,7 @@ const DATA = process.env.DOODS_DATA ?? path.join(ROOT, 'data');
 const APP = Boolean(process.env.DOODS_APP); // started by the Windows app in desktop/
 const PORT = Number(process.env.DOODS_PORT ?? 4747);
 const AVATARS = ['raccoon', 'moth', 'noodles', 'frog', 'hoodie', 'curls', 'beanie', 'cat', 'kiwi', 'monkey',
-  'zubeen', 'sez', 'pinaki', 'ishaan', 'garia', 'arshita', 'aayushmaan'];
+  'zubeen', 'sez', 'pinaki', 'ishaan', 'garia', 'arshita', 'aayushmaan', 'mosquito', 'pig'];
 
 const settings = new Settings(DATA);
 const logFile = path.join(DATA, 'log.txt');

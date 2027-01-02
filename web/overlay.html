@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 // Options: ?person=<id> shows one person, ?names=1 adds name tags.
 const want = new URLSearchParams(location.search), only = want.get('person');
 const row = document.getElementById('row'), shown = new Map(), animalNames = { monkey: 'Monkey', mosquito: 'Mosquito', pig: 'Pig' };
-let sounds = {}, lastSound = {};
+let sounds = {}, soundList = '', lastSound = {};
 let version;
 if (want.get('names') === '1') row.className = 'names';
 
@@ -62,7 +62,8 @@ function draw(people, companions = {}) {
     if (m.type === 'state') {
       if (version && m.version !== version) return location.reload(); // the app was updated
       version = m.version;
-      if (m.sounds) {
+      if (m.sounds && JSON.stringify(m.sounds) !== soundList) { // state arrives often, so load the sounds only once
+        soundList = JSON.stringify(m.sounds);
         sounds = Object.fromEntries(Object.entries(m.sounds).map(([animal, files]) => [animal, files.map(src => {
           const sound = new Audio(src); sound.preload = 'auto'; return sound;
         })]));
@@ -70,11 +71,14 @@ function draw(people, companions = {}) {
       Doods.useCustom(m.custom); draw(m.people, m.companions);
     }
     if (m.type === 'move') for (const v of m.moves) shown.get(v.id)?.avatar.hear(v.level, v.mouth);
-    if (m.type === 'companion-sound' && sounds[m.animal]?.length) {
+    const reacting = m.type === 'companion-sound' && shown.get(`companion-${m.id}`); // not on this page: stay quiet
+    if (reacting && sounds[m.animal]?.length) {
       const variants = sounds[m.animal];
       let index = Math.random() * variants.length | 0;
       if (variants.length > 1 && index === lastSound[m.animal]) index = (index + 1 + (Math.random() * (variants.length - 1) | 0)) % variants.length;
       lastSound[m.animal] = index;
+      const seconds = variants[index].duration; // not a number until the file has loaded
+      reacting.avatar.say(Number.isFinite(seconds) ? seconds * 1000 : 1500);
       const sound = variants[index].cloneNode(); sound.play().catch(() => {});
     }
   };
