@@ -153,6 +153,7 @@ export class VoiceEngine extends EventEmitter {
     for (const p of this.people.values()) {
       const was = p.level;
       this.#listen(p);
+      this.emit('frame', p.id, p.frame, p.level);
       if (p.level || was) out.push({ id: p.id, level: Math.round(p.level * 100) / 100, mouth: p.mouth });
     }
     if (out.length) this.emit('move', out);

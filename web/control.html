@@ -30,7 +30,16 @@
     <div id="mine"></div><div class="line"><button id="create" class="main">Create a character</button><button id="make">Use my own pictures</button></div></div>
   <label><input type="checkbox" id="leak"> Ignore other people's voices leaking into someone's mic</label>
 </section>
-<section class="wide"><h2>4. Add it to OBS</h2>
+<section class="wide" id="compananas"><h2>4. Compananas</h2>
+  <p>Add companions and assign each one to a caller. Up to five of each kind can react independently.</p>
+  <div class="line"><label for="new-companion-animal">Animal</label><select id="new-companion-animal"><option value="monkey">Monkey</option><option value="mosquito">Mosquito</option><option value="pig">Pig</option></select><label for="new-companion-caller">Caller</label><select id="new-companion-caller"></select><button id="add-companion" disabled>Add companion</button></div>
+  <div id="companion-list" class="companion-list"></div>
+  <div class="line"><button id="summon-companions" class="main" disabled>Summon companions</button><button id="dismiss-companions" hidden>Dismiss all companions</button></div>
+  <div class="line keyword-setting"><label for="keyword-word">Wake word or phrase</label><input id="keyword-word" maxlength="40" value="friend" autocomplete="off"><button id="save-keyword">Save keyword</button></div>
+  <p class="hint">For Hindi, enter the keyword in Devanagari (for example, दोस्त). The multilingual model detects English and Hindi speech.</p>
+  <p id="companions-status" role="status">No companions summoned.</p><p id="keyword-status" class="hint">Say “friend” anywhere in a phrase to get a reaction. Voice recognition runs locally and is not saved.</p>
+</section>
+<section class="wide"><h2>5. Add it to OBS</h2>
   <ol><li>In OBS, under <b>Sources</b>, choose <b>+</b> and then <b>Browser</b>.</li>
   <li>Paste the link below as the URL. Set the width to 1920 and the height to 500.</li>
   <li>Drag it where you want it. The background is already transparent.</li></ol>
@@ -90,4 +99,4 @@
   <p id="creator-error" class="alert" role="alert" hidden></p>
   <div class="line end"><button type="button" id="creator-cancel">Cancel</button><button class="main" id="creator-save">Save character</button></div>
 </form></dialog>
-<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script><script src="/control.js"></script><script src="/settings.js"></script><script src="/maker.js"></script><script src="/creator.js"></script></body></html>
+<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/compananas.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script><script src="/control.js"></script><script src="/settings.js"></script><script src="/maker.js"></script><script src="/creator.js"></script></body></html>

@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { VoiceEngine } from './voice.js';
 import { DiscordSource } from './discord.js';
 import { DemoSource } from './demo.js';
 import { Settings } from './settings.js';
 import { AvatarStore } from './avatars.js';
+import { KeywordGate } from './keyword.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.DOODS_DATA ?? path.join(ROOT, 'data');
@@ -30,8 +31,21 @@ const log = (...parts) => {
 const custom = new AvatarStore(path.join(DATA, 'avatars'), log);
 const exists = (avatar) => AVATARS.includes(avatar) || custom.has(avatar);
 const people = new Map(); // id -> { id, name, muted }
+const companions = [];
 const engine = new VoiceEngine();
 engine.leakFilter = settings.data.leakFilter;
+const keyword = new KeywordGate(path.join(DATA, 'models'), log);
+keyword.setKeyword(settings.data.companionKeyword);
+engine.on('frame', (id, samples, level) => keyword.push(id, samples, level));
+keyword.on('status', () => publish());
+const companionLastSound = new Map();
+keyword.on('keyword', (callerId) => {
+  if (Date.now() - (companionLastSound.get(callerId) ?? 0) < 2200) return;
+  companionLastSound.set(callerId, Date.now());
+  for (const companion of companions) if (companion.callerId === callerId) {
+    send({ type: 'companion-sound', animal: companion.animal, id: companion.id });
+  }
+});
 
 /** Everyone keeps the avatar they were given, linked to their Discord account. */
 function castFor(id) {
@@ -71,7 +85,13 @@ function onPerson(p) {
   voice.sensitivity = castFor(p.id).sensitivity;
   publish();
 }
-function onGone(id) { people.delete(id); engine.remove(id); publish(); }
+function onGone(id) {
+  people.delete(id); engine.remove(id);
+  for (let i = companions.length - 1; i >= 0; i--) if (companions[i].callerId === id) companions.splice(i, 1);
+  keyword.setCallers(new Set(companions.map((c) => c.callerId)));
+  companionLastSound.delete(id);
+  publish();
+}
 
 const discord = new DiscordSource(engine, log);
 discord.on('person', onPerson); discord.on('gone', onGone); discord.on('change', () => publish());
@@ -83,6 +103,7 @@ const state = () => ({
   bot: { status: discord.status, error: discord.error, name: discord.botName, invite: discord.inviteUrl, hasToken: Boolean(settings.data.token) },
   servers: discord.channels(), joined: discord.joined, connected: discord.connected,
   demo: { on: demo.on, speakers: demo.speakers }, leakFilter: engine.leakFilter,
+  companions: companions.map((companion) => ({ ...companion })), sounds: SOUND_VARIANTS, keyword: { ...keyword.status, word: settings.data.companionKeyword },
   people: [...people.values()].map((p) => ({ ...castFor(p.id), ...p })),
   custom: custom.list(), known: known(),
 });
@@ -93,12 +114,18 @@ function publish() { pending ??= setTimeout(() => { pending = null; send(state()
 const hosts = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const local = (req, needOrigin) => hosts.has(req.headers.host) &&
   (req.headers.origin ? hosts.has(req.headers.origin.replace('http://', '')) : !needOrigin);
-const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/theme.js': 'theme.js', '/settings.js': 'settings.js', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/custom.js': 'custom.js', '/part-boxes.js': 'part-boxes.js', '/parts.js': 'parts.js', '/doodle-parts.js': 'doodle-parts.js', '/creator.js': 'creator.js', '/maker.js': 'maker.js' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
+const PAGES = { '/': 'control.html', '/overlay': 'overlay.html', '/control.js': 'control.js', '/control.css': 'control.css', '/theme.js': 'theme.js', '/settings.js': 'settings.js', '/avatars.js': 'avatars.js', '/characters.js': 'characters.js', '/compananas.js': 'compananas.js', '/custom.js': 'custom.js', '/part-boxes.js': 'part-boxes.js', '/parts.js': 'parts.js', '/doodle-parts.js': 'doodle-parts.js', '/creator.js': 'creator.js', '/maker.js': 'maker.js' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 for (const who of fs.readdirSync(path.join(ROOT, 'web', 'characters'))) {
   for (const f of fs.readdirSync(path.join(ROOT, 'web', 'characters', who))) if (f.endsWith('.webp')) PAGES[`/characters/${who}/${f}`] = `characters/${who}/${f}`;
 }
 for (const f of fs.readdirSync(path.join(ROOT, 'web', 'parts'))) if (f.endsWith('.webp')) PAGES[`/parts/${f}`] = `parts/${f}`;
+const SOUND_VARIANTS = Object.fromEntries(['monkey', 'mosquito', 'pig'].map((animal) => {
+  const folder = path.join(ROOT, 'web', 'sounds', animal);
+  const files = fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => /\.(wav|mp3)$/i.test(f)).sort() : [];
+  for (const file of files) PAGES[`/sounds/${animal}/${file}`] = `sounds/${animal}/${file}`;
+  return [animal, files.map((file) => `/sounds/${animal}/${file}`)];
+}));
 
 const actions = {
   async login({ token }) {
@@ -110,6 +137,31 @@ const actions = {
   async forget() { await discord.logout(); settings.data.token = null; settings.save(); },
   async join({ guildId, channelId }) { demo.stop(); await discord.join(String(guildId), String(channelId)); },
   leave() { discord.leave(); },
+  async setCompanions({ items }) {
+    if (!Array.isArray(items) || items.length > 15) throw new Error('Choose up to 15 companions.');
+    const counts = new Map();
+    const next = items.map((item) => {
+      const animal = String(item?.animal ?? ''), callerId = String(item?.callerId ?? '');
+      if (!['monkey', 'mosquito', 'pig'].includes(animal)) throw new Error('Choose monkey, mosquito, or pig.');
+      if (!people.has(callerId)) throw new Error('Every companion needs a caller who is in the voice channel.');
+      const count = (counts.get(animal) ?? 0) + 1;
+      if (count > 5) throw new Error('Choose up to 5 companions of each kind.');
+      counts.set(animal, count);
+      return { id: randomUUID(), animal, callerId };
+    });
+    if (next.length) await keyword.load();
+    if (next.some((c) => !people.has(c.callerId))) throw new Error('A caller left before the companions could be summoned. Choose callers who are still in the voice channel.');
+    companions.splice(0, companions.length, ...next);
+    keyword.setCallers(new Set(companions.map((c) => c.callerId)));
+    companionLastSound.clear();
+  },
+  setKeyword({ word }) {
+    word = String(word ?? '').trim();
+    if (!word || word.length > 40 || /[\r\n]/.test(word)) throw new Error('Enter a keyword between 1 and 40 characters.');
+    settings.data.companionKeyword = word;
+    keyword.setKeyword(word);
+    settings.save();
+  },
   demo({ on, speakers }) { if (on) discord.leave(); demo.speakers = Boolean(speakers); on ? demo.start() : demo.stop(); },
   leakFilter({ on }) { engine.leakFilter = settings.data.leakFilter = Boolean(on); settings.save(); },
   theme({ mode, colour }) {
@@ -136,7 +188,7 @@ const actions = {
 };
 
 // Changes with every update, so pages left open in OBS know to reload themselves.
-const version = createHash('sha256').update(Object.values(PAGES).map((f) => fs.readFileSync(path.join(ROOT, 'web', f))).join('')).digest('hex').slice(0, 12);
+const version = createHash('sha256').update(Object.values(PAGES).filter((f) => fs.existsSync(path.join(ROOT, 'web', f))).map((f) => fs.readFileSync(path.join(ROOT, 'web', f))).join('')).digest('hex').slice(0, 12);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
