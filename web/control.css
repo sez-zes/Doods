@@ -23,6 +23,8 @@ h3{font-size:15px;margin:12px 0 4px}.channel{display:flex;align-items:center;jus
 .art{height:190px;display:flex;justify-content:center;background:#17324d;border-radius:10px;padding-top:14px;overflow:hidden}.art svg{height:100%;overflow:visible}
 .name{font-weight:700;overflow-wrap:anywhere}.note{font-size:14px;min-height:42px}
 .person select{min-height:40px;flex:1;min-width:0;border:2px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:inherit;padding:4px 8px}
+.companion-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}.companion-row{display:flex;align-items:center;gap:10px}.companion-row select,#new-companion-animal,#new-companion-caller{min-height:42px;border:2px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:inherit;padding:4px 8px}.companion-row select{min-width:150px}.companion-row .remove{margin-left:auto}
+.keyword-setting input{min-height:42px;min-width:180px;border:2px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:inherit;padding:4px 8px}
 .person .field{display:flex;gap:8px;align-items:center;font-size:14px}.person input[type=range]{flex:1;min-width:0;accent-color:var(--ink)}
 .meter{height:10px;border-radius:5px;background:var(--rule);overflow:hidden}.meter i{display:block;height:100%;width:100%;background:#1f9e8f;transform:scaleX(0);transform-origin:left}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}

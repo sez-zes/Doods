@@ -17,6 +17,7 @@ Keep the black window open while you stream.
 - The bot token is stored in `data/settings.json` on this PC. Don't share that file.
 - No audio is saved. `data/log.txt` holds connection messages and sound counts, and is cleared on every start.
 - **Create a character** builds one from parts, in a 3D look or as a doodle. **Use my own pictures** turns your art into an avatar.
+- **Compananas** lets you assign each monkey, mosquito, or pig to a caller. You can summon up to five of each kind; they react only when their caller says the configured wake word. The multilingual speech model downloads on first use, then recognition runs locally in memory and the caller audio is not saved.
 - **Settings** switches between light and dark and changes the theme colour. It never changes the stream.
 - Avatars you make are saved in `data/avatars`, one folder each. Copy a folder to another PC to share it.
 - Tell everyone in the call that the bot is listening. **Don't listen** on a person's card turns it off for them.

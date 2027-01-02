@@ -29,6 +29,21 @@ $('forget').onclick = () => act('forget');
 $('demo').onclick = () => act('demo', { on: !state.demo.on, speakers: $('speakers').checked });
 $('speakers').onchange = () => act('demo', { on: true, speakers: $('speakers').checked });
 $('leak').onchange = () => act('leakFilter', { on: $('leak').checked });
+let companionDraft = null;
+$('add-companion').onclick = () => {
+  if (!state?.people.length || !companionDraft || companionDraft.length >= 15) return;
+  const animal = $('new-companion-animal').value, callerId = $('new-companion-caller').value;
+  if (companionDraft.filter((c) => c.animal === animal).length >= 5) return problem('Choose up to 5 companions of each kind.');
+  companionDraft.push({ animal, callerId }); drawCompanions(state);
+};
+$('summon-companions').onclick = async () => {
+  if (!companionDraft) return;
+  if (await act('setCompanions', { items: companionDraft })) companionDraft = null;
+};
+$('dismiss-companions').onclick = async () => {
+  if (await act('setCompanions', { items: [] })) companionDraft = [];
+};
+$('save-keyword').onclick = () => act('setKeyword', { word: $('keyword-word').value });
 const link = () => `${location.origin}/overlay${$('names').checked ? '?names=1' : ''}`;
 $('names').onchange = () => ($('link').value = link());
 $('link').value = link();
@@ -60,12 +75,56 @@ function draw(s) {
   $('speakers-line').hidden = !s.demo.on; $('speakers').checked = s.demo.speakers;
   $('leak').checked = s.leakFilter;
   $('nobody').hidden = s.people.length > 0;
+  if (document.activeElement !== $('keyword-word')) $('keyword-word').value = s.keyword?.word ?? 'friend';
+  if (companionDraft === null) companionDraft = s.companions.map((c) => ({ animal: c.animal, callerId: c.callerId }));
+  companionDraft = companionDraft.filter((c) => s.people.some((p) => p.id === c.callerId));
+  const personOptions = s.people.map((p) => el('option', { value: p.id, textContent: p.name }));
+  const addCaller = $('new-companion-caller'), selectedCaller = addCaller.value;
+  addCaller.replaceChildren(...personOptions.map((x) => x.cloneNode(true)));
+  if (s.people.some((p) => p.id === selectedCaller)) addCaller.value = selectedCaller;
+  else if (s.people.length) addCaller.selectedIndex = 0;
+  drawCompanions(s);
 
   Doods.useCustom(s.custom);
   drawMine(s);
   const ids = new Set(s.people.map((p) => p.id));
   for (const [id, c] of cards) if (!ids.has(id)) { c.avatar.remove(); c.root.remove(); cards.delete(id); }
   for (const p of s.people) (cards.get(p.id) ?? card(p.id)).update(p);
+}
+
+function drawCompanions(s) {
+  const host = $('companion-list');
+  host.replaceChildren(...(companionDraft ?? []).map((companion, index) => {
+    const animal = el('select', { ariaLabel: `Animal for companion ${index + 1}` },
+      ...['monkey', 'mosquito', 'pig'].map((a) => el('option', { value: a, textContent: a[0].toUpperCase() + a.slice(1) })));
+    const caller = el('select', { ariaLabel: `Caller for companion ${index + 1}` },
+      ...state.people.map((p) => el('option', { value: p.id, textContent: p.name })));
+    animal.value = companion.animal; caller.value = companion.callerId;
+    animal.onchange = () => {
+      if (companionDraft.filter((c, i) => i !== index && c.animal === animal.value).length >= 5) {
+        problem('Choose up to 5 companions of each kind.'); animal.value = companion.animal; return;
+      }
+      companion.animal = animal.value;
+    };
+    caller.onchange = () => (companion.callerId = caller.value);
+    const remove = el('button', { className: 'remove', textContent: 'Remove', ariaLabel: `Remove companion ${index + 1}` });
+    remove.onclick = () => { companionDraft.splice(index, 1); drawCompanions(state); };
+    return el('div', { className: 'companion-row' }, animal, el('span', { textContent: 'listens to' }), caller, remove);
+  }));
+  const active = s.companions;
+  const activeSummary = [...new Set(active.map((c) => c.callerId))].map((id) => {
+    const p = s.people.find((person) => person.id === id), count = active.filter((c) => c.callerId === id).length;
+    return `${count} companion${count === 1 ? '' : 's'} listening to ${p?.name ?? 'caller'}`;
+  });
+  $('companions-status').textContent = activeSummary.length ? activeSummary.join('; ') + '.' : 'No companions summoned.';
+  const word = s.keyword?.word || 'friend';
+  $('keyword-status').textContent = s.keyword?.loading ? 'Preparing the local multilingual speech model. This first setup can take a few minutes.'
+    : s.keyword?.error ? `The local speech detector could not start: ${s.keyword.error}`
+    : s.keyword?.ready ? `Say “${word}” anywhere in a phrase to get a reaction. Recognition runs locally and audio is not saved.`
+    : 'The local multilingual speech model loads when you first summon a companion.';
+  $('dismiss-companions').hidden = !active.length;
+  $('summon-companions').disabled = !s.people.length || !companionDraft?.length;
+  $('add-companion').disabled = !s.people.length || (companionDraft?.length ?? 0) >= 15;
 }
 
 function card(id) {

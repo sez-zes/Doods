@@ -8,18 +8,19 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 .n{display:none;font:800 24px/1.25 "Segoe UI",system-ui,sans-serif;color:#fff;-webkit-text-stroke:6px #1d1633;paint-order:stroke fill;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 8px 8px}
 .names .n{display:block}
 </style></head><body><div id="row"></div>
-<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script>
+<script src="/avatars.js"></script><script src="/characters.js"></script><script src="/compananas.js"></script><script src="/custom.js"></script><script src="/part-boxes.js"></script><script src="/parts.js"></script><script src="/doodle-parts.js"></script>
 <script>
 // Options: ?person=<id> shows one person, ?names=1 adds name tags.
 const want = new URLSearchParams(location.search), only = want.get('person');
-const row = document.getElementById('row'), shown = new Map();
+const row = document.getElementById('row'), shown = new Map(), animalNames = { monkey: 'Monkey', mosquito: 'Mosquito', pig: 'Pig' };
+let sounds = {}, lastSound = {};
 let version;
 if (want.get('names') === '1') row.className = 'names';
 
-function draw(people) {
+function draw(people, companions = {}) {
   if (only) people = people.filter(p => p.id === only);
   const ids = new Set(people.map(p => p.id));
-  for (const [id, x] of shown) if (!ids.has(id)) { x.avatar.remove(); x.box.remove(); shown.delete(id); }
+  for (const [id, x] of shown) if (!id.startsWith('companion-') && !ids.has(id)) { x.avatar.remove(); x.box.remove(); shown.delete(id); }
   for (const p of people) {
     let x = shown.get(p.id);
     if (!x) {
@@ -35,6 +36,24 @@ function draw(people) {
     if (x.muted !== p.muted) x.avatar.mute(x.muted = p.muted);
     x.name.textContent = p.name;
   }
+  const peopleById = new Map(people.map(p => [p.id, p]));
+  const assignments = Array.isArray(companions) ? companions.filter(c => peopleById.has(c.callerId)) : [];
+  const wanted = assignments.map(c => `companion-${c.id}`);
+  for (const [id, x] of shown) if (id.startsWith('companion-') && !wanted.includes(id)) { x.avatar.remove(); x.box.remove(); shown.delete(id); }
+  const ordinal = new Map();
+  for (const companion of assignments) {
+    const { animal } = companion, caller = peopleById.get(companion.callerId);
+    const id = `companion-${companion.id}`;
+    let x = shown.get(id);
+    if (!x) {
+      const box = document.createElement('div'), art = document.createElement('div'), name = document.createElement('div');
+      box.className = 'p'; art.className = 'a'; name.className = 'n'; box.append(art, name); row.append(box);
+      shown.set(id, x = { box, art, name });
+      x.avatar = Doods.make(art, animal);
+    }
+    const key = `${animal}:${caller.id}`, number = (ordinal.get(key) ?? 0) + 1; ordinal.set(key, number);
+    x.name.textContent = `${animalNames[animal]}${number > 1 ? ` ${number}` : ''} for ${caller.name}`;
+  }
 }
 (function connect() {
   const ws = new WebSocket(`ws://${location.host}`);
@@ -43,9 +62,21 @@ function draw(people) {
     if (m.type === 'state') {
       if (version && m.version !== version) return location.reload(); // the app was updated
       version = m.version;
-      Doods.useCustom(m.custom); draw(m.people);
+      if (m.sounds) {
+        sounds = Object.fromEntries(Object.entries(m.sounds).map(([animal, files]) => [animal, files.map(src => {
+          const sound = new Audio(src); sound.preload = 'auto'; return sound;
+        })]));
+      }
+      Doods.useCustom(m.custom); draw(m.people, m.companions);
     }
     if (m.type === 'move') for (const v of m.moves) shown.get(v.id)?.avatar.hear(v.level, v.mouth);
+    if (m.type === 'companion-sound' && sounds[m.animal]?.length) {
+      const variants = sounds[m.animal];
+      let index = Math.random() * variants.length | 0;
+      if (variants.length > 1 && index === lastSound[m.animal]) index = (index + 1 + (Math.random() * (variants.length - 1) | 0)) % variants.length;
+      lastSound[m.animal] = index;
+      const sound = variants[index].cloneNode(); sound.play().catch(() => {});
+    }
   };
   ws.onclose = () => { draw([]); setTimeout(connect, 1500); }; // comes back by itself when the app restarts
 })();
